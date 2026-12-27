@@ -137,7 +137,7 @@ public final class DanmakuView: UIView {
             fade.startPoint = CGPoint(x: 0, y: 0.5)
             fade.endPoint = CGPoint(x: 1, y: 0.5)
             fade.colors = [UIColor.black.cgColor, UIColor.clear.cgColor]
-            fade.locations = [NSNumber(value: 1 - 28 / max(bounds.width, 29)), 1]
+            fade.locations = [NSNumber(value: 1.0 - 28.0 / max(Double(bounds.width), 29.0)), 1]
             clip.mask = fades ? fade : nil
         }
     }
