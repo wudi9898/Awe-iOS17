@@ -1,6 +1,8 @@
+// Modified for iOS 17, 2026-12-28
 // SPDX-License-Identifier: GPL-3.0-only
 import QuartzCore
 import UIKit
+import Observation
 
 /// 滚动弹幕。实时调度：只管此刻在屏上的，每条出场后起点和速度就定死，位置由视频时间算出来。
 ///
@@ -40,7 +42,7 @@ public final class DanmakuView: UIView {
             wipe()
             queue = []; queued = []; cursor = 0; lastTime = -1
             clock = DYDanmakuClock()
-            setNeedsUpdateProperties()
+            observeSettings17()
         }
     }
 
@@ -75,6 +77,7 @@ public final class DanmakuView: UIView {
         isUserInteractionEnabled = false
         clip.masksToBounds = true
         layer.addSublayer(clip)
+        observeSettings17()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -82,8 +85,20 @@ public final class DanmakuView: UIView {
     // MARK: 外面的变化
 
     /// 读到的设置和弹幕列表一变，系统会自动再调一次
-    public override func updateProperties() {
-        super.updateProperties()
+    private var watchRevision = 0
+    private func observeSettings17() {
+        watchRevision &+= 1
+        let revision = watchRevision
+        withObservationTracking {
+            applySettings17()
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.watchRevision == revision else { return }
+                self.observeSettings17()
+            }
+        }
+    }
+    private func applySettings17() {
         let s = DanmakuSettings.shared
         if fontSize != s.fontSize || strength != s.opacity {
             fontSize = s.fontSize

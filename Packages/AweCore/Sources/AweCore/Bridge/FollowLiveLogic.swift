@@ -1,3 +1,4 @@
+// Modified for iOS 17, 2026-12-28
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import CoreGraphics
@@ -176,6 +177,7 @@ struct DYFollowMetadata: Equatable {
 }
 
 struct DYFollowMetadataCache {
+    init(ttl: TimeInterval) { self.ttl = ttl }
     var ttl: TimeInterval
     private var storedAt: Date?
     private var items: [DYFollowMetadata] = []
