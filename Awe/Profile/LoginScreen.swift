@@ -15,7 +15,7 @@ struct LoginScreen: View {
     @State private var content: CGFloat = 220
     @State private var base: CGFloat = 0
     @State private var strip: CGFloat = 0
-    @FocusState private var focused: Bool
+    @FocusState private var focused: Step?
 
     private var phoneReady: Bool { phone.count == 11 }
 
@@ -31,7 +31,7 @@ struct LoginScreen: View {
         // 让人看清「登录成功」再收起来
         .task(id: session.isSignedIn) {
             guard session.isSignedIn else { return }
-            focused = false
+            focused = nil
             try? await Task.sleep(for: .seconds(1.1))
             if !Task.isCancelled { dismiss() }
         }
@@ -76,21 +76,25 @@ struct LoginScreen: View {
         // Duo 外屏的系统栏只在上半截：卡片在底下时用满宽度，被键盘顶上去了才让
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY < 300 ? $0.safeAreaInsets.trailing : 0 } action: { strip = $0 }
         .onGeometryChange(for: CGFloat.self) { min($0.safeAreaInsets.bottom, 40) } action: { base = $0 }
-        .task { focused = true }
+        .task(id: step) {
+            // 切换后再聚焦新输入框，不复用手机号框的焦点。
+            await Task.yield()
+            guard !Task.isCancelled, !session.needsWeb, !session.isSignedIn else { return }
+            focused = step == .qr ? nil : step
+        }
     }
 
     private var phoneStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            field {
+            field(canContinue: phoneReady) {
                 Text("+86").foregroundStyle(.secondary)
-                TextField("手机号", text: $phone).keyboardType(.numberPad).textContentType(.telephoneNumber).focused($focused)
+                TextField("手机号", text: $phone).keyboardType(.numberPad).textContentType(.telephoneNumber).focused($focused, equals: .phone)
                     .onChange(of: phone) { _, v in
                         // 自动填充会带上 +86 和空格
                         let d = v.filter(\.isNumber), n = String((d.count > 11 && d.hasPrefix("86") ? d.dropFirst(2) : d[...]).prefix(11))
                         if n != v { phone = n }
                     }
             } next: { session.sendCode(to: phone); code = ""; go(.code) }
-                .disabled(!phoneReady)
             note(session.message, "")
         }
         .padding(.top, 14)
@@ -98,8 +102,8 @@ struct LoginScreen: View {
 
     private var codeStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            field {
-                TextField("验证码", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focused)
+            field(canContinue: code.count >= 4) {
+                TextField("验证码", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focused, equals: .code)
                     .monospacedDigit().tracking(code.isEmpty ? 0 : 4)
                     .onChange(of: code) { old, v in
                         let n = String(v.filter(\.isNumber).prefix(6))
@@ -108,7 +112,6 @@ struct LoginScreen: View {
                         if n.count == 6 || n.count - old.count >= 4 { signIn() }
                     }
             } next: { signIn() }
-                .disabled(code.count < 4)
             HStack(alignment: .firstTextBaseline) {
                 Button("+86 \(phone)") { go(.phone) }.foregroundStyle(.secondary).monospacedDigit().accessibilityHint("修改手机号")
                 Spacer()
@@ -203,8 +206,8 @@ struct LoginScreen: View {
     }
 
     /// 手机号和验证码是同一条输入框，右边的箭头往下走
-    private func field(@ViewBuilder _ content: () -> some View, next: @escaping () -> Void) -> some View {
-        NextField(isBusy: session.isBusy, isDone: session.isSignedIn, next: next, content: content)
+    private func field(canContinue: Bool, @ViewBuilder _ content: () -> some View, next: @escaping () -> Void) -> some View {
+        NextField(canContinue: canContinue, isBusy: session.isBusy, isDone: session.isSignedIn, next: next, content: content)
     }
 
     private func note(_ problem: String?, _ usual: String) -> some View {
@@ -219,7 +222,7 @@ struct LoginScreen: View {
 
     private func go(_ s: Step) {
         withAnimation(.smooth(duration: 0.3)) { step = s }
-        focused = s != .qr
+        if s == .qr { focused = nil }
         if s == .qr { session.showQR() } else { session.showPhone() }
     }
 }
@@ -236,15 +239,16 @@ private struct SpinRing: View {
 }
 
 private struct NextField<Content: View>: View {
+    let canContinue: Bool
     let isBusy: Bool
     let isDone: Bool
     let next: () -> Void
     @ViewBuilder let content: Content
-    @Environment(\.isEnabled) private var ready
+    private var ready: Bool { canContinue && !isBusy && !isDone }
 
     var body: some View {
         HStack(spacing: 10) {
-            HStack(spacing: 10) { content }.environment(\.isEnabled, true)
+            HStack(spacing: 10) { content }
             Button(action: next) {
                 ZStack {
                     if isBusy { ProgressView().tint(.page) } else { Image(systemName: isDone ? "checkmark" : "arrow.right").font(.system(size: 17, weight: .semibold)).contentTransition(.symbolEffect(.replace)) }
@@ -254,6 +258,7 @@ private struct NextField<Content: View>: View {
                 .background(ready ? AnyShapeStyle(.ink) : AnyShapeStyle(.primary.opacity(0.08)), in: .circle)
             }
             .buttonStyle(.plain)
+            .disabled(!ready)
             .accessibilityLabel("继续")
         }
         .font(.title3)
