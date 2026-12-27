@@ -221,7 +221,13 @@ private struct MenuButton: UIViewRepresentable {
         DispatchQueue.main.async {
             opens = false
             // 不在窗口里时弹菜单，系统会直接崩
-            if b.window != nil { b.performPrimaryAction() }
+            guard b.window != nil else { return }
+            if #available(iOS 17.4, *) {
+                b.performPrimaryAction()
+            } else {
+                // 17.0–17.3 保留展开的工具条，用户可直接点选菜单。
+                UIAccessibility.post(notification: .layoutChanged, argument: b)
+            }
         }
     }
 }
