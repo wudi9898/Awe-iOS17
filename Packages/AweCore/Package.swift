@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "AweCore",
     defaultLocalization: "zh-Hans",
-    platforms: [.iOS(.v26)],
+    platforms: [.iOS(.v17)],
     products: [.library(name: "AweCore", targets: ["AweCore"])],
     targets: [
         .target(name: "AweCore", resources: [.process("Resources")], swiftSettings: [.swiftLanguageMode(.v5)]),

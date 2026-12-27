@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 首页：几面卡片墙并排，点标题或者左右划切换。看视频时往回划，就缩回墙上它自己的那张
@@ -20,7 +21,7 @@ struct WallScreen: View {
             }
             .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition(id: $at)
         .onChange(of: at) { _, s in if let s, router.path.isEmpty { router.stream = s } }
         .onChange(of: router.stream) { _, s in if router.path.isEmpty, at != s { withAnimation(.smooth(duration: 0.3)) { at = s } } }
@@ -35,17 +36,17 @@ struct WallScreen: View {
             router.nearby.reset()
             Task { await router.nearby.reload() }
         }
-        .safeAreaBar(edge: .bottom) { if let s = router.left, let post = router.model(s).current { ResumePill(post: post, zoom: zoom).padding(.bottom, 6) } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if let s = router.left, let post = router.model(s).current { ResumePill(post: post, zoom: zoom).padding(.bottom, 6) } }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { StreamTabs() }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .topBarLeading) { StreamTabs() }
             // 不是系统按钮，留在顶上那一行，不进侧栏
             ToolbarItem(placement: .topBarTrailing) {
                 Image(systemName: "magnifyingglass").font(.title3.weight(.semibold)).frame(width: 44, height: 44).contentShape(.rect)
                     .onTapGesture { router.open(.search) }
                     .accessibilityAddTraits(.isButton).accessibilityLabel("搜索")
             }
-            .sharedBackgroundVisibility(.hidden)
+
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread)
                 Button("我", systemImage: "person") { router.open(.me) }
@@ -86,8 +87,8 @@ private struct ResumePill: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(.page.opacity(0.5)), in: .capsule)
-        .matchedTransitionSource(id: "pill", in: zoom) { $0.clipShape(.rect(cornerRadius: 24)) }
+        .aweMaterial(.regular.tint(.page.opacity(0.5)), in: .capsule)
+
         .fixedSize()
     }
 }
@@ -96,7 +97,7 @@ private struct Wall: View {
     let model: FeedModel
     let zoom: Namespace.ID
     @Environment(Router.self) private var router
-    @State private var position = ScrollPosition()
+    @State private var scroll = ScrollLink17()
     @State private var shelf = Shelf()
     @State private var height: CGFloat = 0
 
@@ -107,8 +108,9 @@ private struct Wall: View {
                 if let s = Stream.allCases.first(where: { router.model($0) === model }) { router.stream = s }
                 router.open(.feed)
             } loadMore: { await model.loadMore() }
+            .background(ScrollProbe17(link: scroll))
         }
-        .scrollPosition($position)
+
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .refreshable { await model.reload() }
         .overlay { FeedPlaceholder(model: model) }
@@ -116,7 +118,7 @@ private struct Wall: View {
         // 看到哪条，墙就先滚到哪条，缩回来时才落得准
         .onChange(of: model.index) {
             shelf.arrange(model.posts)
-            if shelf.places.indices.contains(model.index) { position.scrollTo(y: max(shelf.places[model.index].frame.midY - height / 2, 0)) }
+            if shelf.places.indices.contains(model.index) { scroll.jump(y: max(shelf.places[model.index].frame.midY - height / 2, 0)) }
         }
     }
 }
@@ -132,11 +134,11 @@ struct FeedPlaceholder: View {
         case .empty: ContentUnavailableView("暂无内容", systemImage: "play.rectangle")
         case .needsLogin:
             ContentUnavailableView { Label("登录后查看关注", systemImage: "person.2") } actions: {
-                Button("登录") { router.showsLogin = true }.buttonStyle(.glass)
+                Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
             }
         case .failed(let why):
             ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(why) } actions: {
-                Button("重试") { Task { await model.reload() } }.buttonStyle(.glass)
+                Button("重试") { Task { await model.reload() } }.buttonStyle(.bordered)
             }
         }
     }

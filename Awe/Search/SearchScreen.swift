@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 搜索：没输入时是历史记录、猜你想搜和热榜，输入时出联想词，提交后看作品和用户
@@ -23,13 +24,13 @@ struct SearchScreen: View {
         }
         .navigationTitle("搜索")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: hasSideStrip ? .title : nil)
+
         .toolbar {
             if !hasSideStrip {
                 ToolbarItem(placement: .principal) { field.frame(minWidth: 200, idealWidth: 640, maxWidth: .infinity) }
             }
         }
-        .safeAreaBar(edge: .top) { if hasSideStrip { field.padding(.horizontal, 16).padding(.bottom, 6) } }
+        .safeAreaInset(edge: .top, spacing: 0) { if hasSideStrip { field.padding(.horizontal, 16).padding(.bottom, 6) } }
         .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 } action: { hasSideStrip = $0 }
         .onChange(of: text) { _, t in if t != submitted { submitted = nil } }
         .task(id: text) {
@@ -62,7 +63,7 @@ struct SearchScreen: View {
                 Spacer()
                 if scope == .posts, let posts, posts.items.contains(where: Listener.fits) {
                     Button { router.listen(posts.feed(from: 0, name: submitted ?? "")) } label: {
-                        Label("听", systemImage: "headphones").font(.subheadline.weight(.medium)).labelIconToTitleSpacing(5).frame(height: 40).contentShape(.rect)
+                        Label("听", systemImage: "headphones").font(.subheadline.weight(.medium)).frame(height: 40).contentShape(.rect)
                     }
                     .buttonStyle(.plain).accessibilityLabel("听这些结果").transition(.opacity)
                 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 @MainActor
@@ -145,8 +146,8 @@ struct PostPanel: View {
         }}
         .contentMargins(.top, 28, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
-        .scrollEdgeEffectStyle(.soft, for: .all)
-        .safeAreaBar(edge: .bottom) { composer }
+
+        .safeAreaInset(edge: .bottom, spacing: 0) { composer }
         // Duo 外屏右侧的系统栏只在上半截，面板里不用给它让位；底下也一直铺到面板边上
         .ignoresSafeArea(.container, edges: isDocked ? [] : [.horizontal, .bottom])
         .onGeometryChange(for: CGFloat.self) { !isDocked && $0.frame(in: .global).minY < 120 ? $0.safeAreaInsets.trailing : 0 } action: { new in
@@ -164,7 +165,7 @@ struct PostPanel: View {
     @ViewBuilder private var empty: some View {
         if let e = model.error {
             ContentUnavailableView { Label("无法加载评论", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
-                Button("重试") { Task { await model.loadMore() } }.buttonStyle(.glass)
+                Button("重试") { Task { await model.loadMore() } }.buttonStyle(.bordered)
             }
         } else { ContentUnavailableView("暂无评论", systemImage: "bubble") }
     }

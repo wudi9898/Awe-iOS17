@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 互动消息：评论、赞、@、新粉丝
@@ -14,7 +15,7 @@ struct NoticesScreen: View {
             Group {
                 if client.session == .guest {
                     ContentUnavailableView { Label("未登录", systemImage: "ellipsis.message") } actions: {
-                        Button("登录") { router.showsLogin = true }.buttonStyle(.glass)
+                        Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
                     }
                 } else { rows }
             }

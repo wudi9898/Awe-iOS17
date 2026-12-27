@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 设置里的「检测更新」
@@ -44,14 +45,14 @@ struct UpdateScreen: View {
             .frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity)
             .padding(.horizontal, 20).padding(.vertical, 12)
         }
-        .scrollEdgeEffectStyle(.soft, for: .all)
-        .safeAreaBar(edge: .bottom) {
+
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
                 if let url = Updater.lcsign(release) {
-                    Button { openURL(url) } label: { label("用 LCSign 安装") }.buttonStyle(.glassProminent)
-                    Button { openURL(release.page) } label: { label("去更新") }.buttonStyle(.glass)
+                    Button { openURL(url) } label: { label("用 LCSign 安装") }.buttonStyle(.borderedProminent)
+                    Button { openURL(release.page) } label: { label("去更新") }.buttonStyle(.bordered)
                 } else {
-                    Button { openURL(release.page) } label: { label("去更新") }.buttonStyle(.glassProminent)
+                    Button { openURL(release.page) } label: { label("去更新") }.buttonStyle(.borderedProminent)
                 }
             }
             .buttonBorderShape(.capsule).frame(maxWidth: 420).padding(.horizontal, 20).padding(.bottom, 8)

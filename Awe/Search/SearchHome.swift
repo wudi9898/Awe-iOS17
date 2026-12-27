@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 没输入时的搜索页：历史记录、猜你想搜、热榜。宽屏横着时热榜放到右边，左边接着是一堵图文笔记，两边各滚各的
@@ -67,7 +68,7 @@ private struct NotesHeader: View {
                 }
             } label: {
                 Image(systemName: "arrow.clockwise").font(.subheadline).foregroundStyle(.secondary)
-                    .symbolEffect(.rotate.byLayer, options: .repeat(.continuous).speed(2), isActive: isSpinning)
+                    .symbolEffect(.pulse, isActive: isSpinning)
                     .frame(width: 44, height: 40, alignment: .trailing).contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -153,8 +154,8 @@ private struct GuessWords: View {
                     Text("猜你想搜").font(.subheadline).foregroundStyle(.secondary)
                     Spacer()
                     Button { Task { await next() } } label: {
-                        Label { Text("换一换") } icon: { Image(systemName: "arrow.clockwise").symbolEffect(.rotate, value: start) }
-                            .labelIconToTitleSpacing(4)
+                        Label { Text("换一换") } icon: { Image(systemName: "arrow.clockwise").symbolEffect(.bounce, value: start) }
+
                             .font(.subheadline).foregroundStyle(.secondary)
                             .frame(minWidth: 44, minHeight: 40).contentShape(.rect)
                     }
@@ -207,7 +208,7 @@ private struct HotBoards: View {
                     ForEach(list) { t in Button { open(t) } label: { HotRow(topic: t) }.buttonStyle(.plain) }
                 }
             } else if hasFailed {
-                Button("重试") { Task { await load() } }.buttonStyle(.glass).frame(maxWidth: .infinity, minHeight: 160)
+                Button("重试") { Task { await load() } }.buttonStyle(.bordered).frame(maxWidth: .infinity, minHeight: 160)
             } else { ProgressView().frame(maxWidth: .infinity, minHeight: 160) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

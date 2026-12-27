@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 系统没有侧栏的时候（Duo 展开竖着拿、直板机），两颗按钮合成一条放右下角，拇指够得着。
@@ -46,7 +47,7 @@ struct CornerButtons: View {
         }
         .font(.system(size: 18, weight: .medium)).foregroundStyle(.white)
         .animation(.smooth(duration: 0.2), value: isOpen)
-        .glassEffect(.regular, in: .capsule)
+        .aweMaterial(.regular, in: .capsule)
         .opacity(isShown ? 1 : 0)
         .animation(.smooth(duration: 0.2), value: isShown)
     }

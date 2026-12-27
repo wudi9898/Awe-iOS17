@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 听抖音：上面是画面，底下是播放器那一套。宽屏上歌单停在右边，窄屏点开
@@ -285,7 +286,7 @@ struct ListenQueue: View {
                     if isOn {
                         RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.black.opacity(0.45))
                         Image(systemName: "waveform").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                            .symbolEffect(.variableColor.iterative, options: .repeat(.continuous), isActive: !listener.pool.clock.isPaused)
+                            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !listener.pool.clock.isPaused)
                     }
                 }
             VStack(alignment: .leading, spacing: 4) {

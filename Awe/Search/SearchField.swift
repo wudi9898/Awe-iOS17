@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 和返回键同一行的搜索框。空着点「搜索」就搜灰字那个词
@@ -24,6 +25,6 @@ struct SearchField: View {
         .font(.callout)
         .padding(.leading, 14).padding(.trailing, 16)
         .frame(height: 44)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .aweMaterial(.regular.interactive(), in: .capsule)
     }
 }

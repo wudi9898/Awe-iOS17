@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 长按倍速：按住是 2 倍，左右滑换挡，每档 0.25，往下滑锁定，松手后保持这个速度。
 /// 识别器装在整个画面外层，压在文案或玻璃条上也算
-struct SpeedHold: UIGestureRecognizerRepresentable {
+struct SpeedHold: UIViewRepresentable {
     let pool: PlayerPool
     @Binding var locks: Bool
     let allows: () -> Bool
@@ -12,23 +13,25 @@ struct SpeedHold: UIGestureRecognizerRepresentable {
     static let range: ClosedRange<Float> = 0.25...3
     private static let gear: CGFloat = 34, pull: CGFloat = 54
 
-    final class Coordinator {
+    @MainActor final class Coordinator: NSObject {
+        var parent: SpeedHold
+        init(_ parent: SpeedHold) { self.parent = parent }
+        @objc func receive(_ g: UILongPressGestureRecognizer) { parent.handle(g, self) }
         var origin = CGPoint.zero
         var active = false
         let hit = UIImpactFeedbackGenerator(style: .medium), tick = UISelectionFeedbackGenerator()
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
-
-    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
-        let g = UILongPressGestureRecognizer()
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> TouchAnchor17 {
+        let g = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.receive(_:)))
         g.minimumPressDuration = 0.35
-        return g
+        return TouchAnchor17(g)
     }
-
-    // Duo 内屏横着时窗口坐标不跟着转，左右和上下会对调；要用 SwiftUI 换算过的坐标
-    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
-        let c = context.coordinator, at = context.converter.localLocation
+    func updateUIView(_ v: TouchAnchor17, context: Context) { context.coordinator.parent = self }
+    static func dismantleUIView(_ v: TouchAnchor17, coordinator: Coordinator) { v.detach() }
+    private func handle(_ g: UILongPressGestureRecognizer, _ c: Coordinator) {
+        let at = g.location(in: g.view)
         switch g.state {
         case .began:
             guard allows() else { return }

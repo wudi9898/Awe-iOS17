@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 换一个城市看同城
@@ -52,7 +53,7 @@ struct CityMissing: View {
             ContentUnavailableView {
                 Label(isDenied ? "没有定位权限" : "定位失败", systemImage: "location.slash")
             } actions: {
-                Button("选择城市") { picks = true }.buttonStyle(.glass).background(Color.clear.sheet(isPresented: $picks) { CityPicker() })
+                Button("选择城市") { picks = true }.buttonStyle(.bordered).background(Color.clear.sheet(isPresented: $picks) { CityPicker() })
                 Button(isDenied ? "打开设置" : "重新定位") {
                     if isDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) } else { Task { await Locator.shared.locate() } }
                 }

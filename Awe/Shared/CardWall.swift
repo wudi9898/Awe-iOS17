@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 卡片瀑布流，和抖音自己的双列一样：封面、标题、作者和赞数。外屏两列，展开横着四列。
@@ -113,7 +114,7 @@ private struct PostCard: View {
                                 .frame(width: 22, height: 22).background(.black.opacity(0.35), in: .circle).padding(8)
                         }
                     }
-                    .matchedTransitionSource(id: post.id, in: zoom) { $0.clipShape(.rect(cornerRadius: CardFoot.radius)) }
+
                 CardFoot(title: post.words, author: post.author, symbol: "heart", count: post.likes.short)
             }
             .card()

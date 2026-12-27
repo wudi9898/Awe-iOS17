@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 我
@@ -18,7 +19,7 @@ struct MeScreen: View {
                 ContentUnavailableView {
                     Label("未登录", systemImage: "person.crop.circle")
                 } actions: {
-                    Button("登录") { router.showsLogin = true }.buttonStyle(.glass)
+                    Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
                     Button("设置") { router.open(.settings) }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.top, 10)
                 }
             case .unknown: ProgressView()

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 工具条上的一格
@@ -116,7 +117,7 @@ struct ToolStrip: View {
                 if let target { Circle().fill(.white).frame(width: 38, height: 38).offset(y: CGFloat(target) * cellHeight + (cellHeight - 38) / 2 + 1) }
             }
             .frame(width: Self.width, height: height)
-            .glassEffect(.regular, in: .capsule)
+            .aweMaterial(.regular, in: .capsule)
     }
 
     @ViewBuilder private func cell(_ item: ToolItem, isTarget: Bool) -> some View {

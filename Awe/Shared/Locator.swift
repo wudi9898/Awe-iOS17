@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import CoreLocation
-import MapKit
+import Observation
 
 /// 现在在哪个城市。只要城市名，坐标不存也不发出去；上次的城市记在本机，打开就有
 @MainActor
@@ -31,22 +31,24 @@ final class Locator {
     func locate() async {
         guard state != .locating else { return }
         state = .locating
-        // 系统的授权框由它弹
-        let session = CLServiceSession(authorization: .whenInUse)
-        defer { session.invalidate() }
-        do {
-            for try await u in CLLocationUpdate.liveUpdates() {
-                if u.authorizationDenied || u.authorizationDeniedGlobally || u.authorizationRestricted { state = .denied; return }
-                guard let l = u.location else { continue }
-                guard let found = await Self.city(at: l) else { state = .failed; return }
-                hasLocated = true
-                isChosen = false
-                state = .idle
-                set(found)
-                return
+        let manager = CLLocationManager()
+        manager.requestWhenInUseAuthorization()
+        defer { manager.stopUpdatingLocation() }
+        for _ in 0..<120 {
+            switch manager.authorizationStatus {
+            case .denied, .restricted: state = .denied; return
+            case .authorizedAlways, .authorizedWhenInUse:
+                manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
+                manager.startUpdatingLocation()
+                if let loc = manager.location, loc.horizontalAccuracy >= 0, abs(loc.timestamp.timeIntervalSinceNow) < 300 {
+                    guard let found = await Self.city(at: loc) else { state = .failed; return }
+                    hasLocated = true; isChosen = false; set(found); return
+                }
+            default: break
             }
-            state = .failed
-        } catch { state = .failed }
+            do { try await Task.sleep(nanoseconds: 250_000_000) } catch { state = .idle; return }
+        }
+        state = .failed
     }
 
     private func set(_ c: City) {
@@ -57,9 +59,7 @@ final class Locator {
     }
 
     private static func city(at l: CLLocation) async -> City? {
-        guard let r = MKReverseGeocodingRequest(location: l) else { return nil }
-        r.preferredLocale = Locale(identifier: "zh_CN")
-        guard let a = try? await r.mapItems.first?.addressRepresentations else { return nil }
-        return a.cityName.flatMap(City.init(named:)) ?? a.cityWithContext.flatMap(City.init(named:))
+        guard let a = try? await CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Locale(identifier: "zh_CN")).first else { return nil }
+        return a.locality.flatMap(City.init(named:)) ?? a.administrativeArea.flatMap(City.init(named:))
     }
 }

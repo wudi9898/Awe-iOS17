@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 登录走抖音自己的登录页，这里只是换了一层原生界面。
@@ -280,7 +281,7 @@ extension View {
 
     /// 系统给半屏面板的玻璃会跟着手指发亮，换成不响应触摸的同一种玻璃
     /// dim：盖在画面上时压暗一点，浅色画面上小字也看得清
-    func quietSheet(dim: Double = 0) -> some View { presentationBackground { Color.clear.ignoresSafeArea().glassEffect(dim > 0 ? .regular.tint(.black.opacity(dim)) : .regular, in: .rect).ignoresSafeArea() } }
+    func quietSheet(dim: Double = 0) -> some View { presentationBackground { Color.clear.ignoresSafeArea().aweMaterial(dim > 0 ? .regular.tint(.black.opacity(dim)) : .regular, in: .rect).ignoresSafeArea() } }
 }
 
 struct WebHost: UIViewRepresentable {

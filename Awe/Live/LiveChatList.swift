@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 左下角的聊天。新的在最下面，往上翻就停住，回到底下接着滚
@@ -8,7 +9,7 @@ struct LiveChatList: View {
     /// 正在往回翻时定住的那一刻
     @State private var held: [LiveChat.Message]?
     @State private var isTouching = false
-    @State private var position = ScrollPosition(edge: .bottom)
+    @State private var viewport: CGFloat = 0
 
     private var missed: Int {
         guard let last = held?.last?.id, let i = chat.messages.lastIndex(where: { $0.id == last }) else { return held == nil ? 0 : chat.messages.count }
@@ -17,6 +18,7 @@ struct LiveChatList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
+            ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(held ?? chat.messages) { m in
@@ -25,17 +27,18 @@ struct LiveChatList: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 40)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("liveChat17")).maxY } action: { y in
+                    if y < viewport + 24 { held = nil } else if isTouching && held == nil { held = chat.messages }
+                }
+                Color.clear.frame(height: 1).id("chatEnd17")
             }
             .scrollIndicators(.hidden)
             .defaultScrollAnchor(.bottom)
-            .scrollPosition($position)
+            .coordinateSpace(name: "liveChat17")
             .scrollBounceBehavior(.basedOnSize)
-            .onChange(of: chat.messages.last, initial: true) { if held == nil, !isTouching { position.scrollTo(edge: .bottom) } }
-            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height } action: { _, _ in if held == nil { position.scrollTo(edge: .bottom) } }
-            .onScrollPhaseChange { _, phase in isTouching = phase == .tracking || phase == .interacting || phase == .decelerating }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.containerSize.height > $0.contentSize.height - 24 } action: { _, atEnd in
-                if atEnd { held = nil } else if isTouching, held == nil { held = chat.messages }
-            }
+            .onChange(of: chat.messages.last, initial: true) { if held == nil, !isTouching { reader.scrollTo("chatEnd17", anchor: .bottom) } }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0; if held == nil { reader.scrollTo("chatEnd17", anchor: .bottom) } }
+            .simultaneousGesture(DragGesture().onChanged { _ in isTouching = true }.onEnded { _ in isTouching = false })
             .mask {
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 40)
@@ -44,14 +47,15 @@ struct LiveChatList: View {
             }
             .overlay(alignment: .bottomLeading) {
                 if missed > 0 {
-                    Button("\(missed) 条新消息", systemImage: "chevron.down") { held = nil; withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) } }
+                    Button("\(missed) 条新消息", systemImage: "chevron.down") { held = nil; withAnimation(.smooth(duration: 0.3)) { reader.scrollTo("chatEnd17", anchor: .bottom) } }
                         .font(.footnote.weight(.medium)).monospacedDigit().buttonStyle(.plain)
                         .padding(.horizontal, 14).frame(height: 34).contentShape(.capsule)
-                        .glassEffect(.regular, in: .capsule)
+                        .aweMaterial(.regular, in: .capsule)
                         .transition(.opacity)
                 }
             }
             .animation(.smooth(duration: 0.2), value: missed > 0)
+            }
             // 谁来了、谁点了赞，只留最新一条
             if let p = chat.passing {
                 Text("\(Text(p.name).foregroundStyle(LiveLine.nameColor))  \(p.text)").font(.footnote).lineLimit(1)

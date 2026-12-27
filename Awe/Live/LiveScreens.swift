@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 直播：和首页一样的卡片，关注的人排在前面
@@ -28,7 +29,7 @@ struct LiveGrid: View {
             if rooms.isEmpty {
                 if let error {
                     ContentUnavailableView { Label("无法加载直播", systemImage: "wifi.exclamationmark") } description: { Text(error) } actions: {
-                        Button("重试") { Task { await load(reset: true) } }.buttonStyle(.glass)
+                        Button("重试") { Task { await load(reset: true) } }.buttonStyle(.bordered)
                     }
                 } else { ProgressView().controlSize(.large) }
             }
@@ -39,7 +40,7 @@ struct LiveGrid: View {
     private func card(_ r: LiveRoom) -> some View {
         VStack(spacing: 0) {
             RemoteImage(url: r.cover, pixels: 640).aspectRatio(3 / 4, contentMode: .fit)
-                .matchedTransitionSource(id: r.id, in: zoom) { $0.clipShape(.rect(cornerRadius: CardFoot.radius)) }
+
             CardFoot(title: r.title.isEmpty ? " " : r.title, author: r.owner, symbol: "eye", count: r.viewers, lines: 1)
         }
         .card()

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 分享：可以选好几个最近聊过的人一起发，也可以一下发给上次那些人；或者拷贝链接、用系统分享
@@ -48,8 +49,8 @@ struct ShareSheet: View {
             .padding(.horizontal, 20).padding(.top, 28).padding(.bottom, 12)
         }
         .scrollDismissesKeyboard(.interactively)
-        .scrollEdgeEffectStyle(.soft, for: .all)
-        .safeAreaBar(edge: .bottom) {
+
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if !chosen.isEmpty { bar.transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.3), value: isSending)
@@ -107,7 +108,7 @@ struct ShareSheet: View {
                     }
                 }
                 .lineLimit(1).padding(.horizontal, 16).frame(height: 44)
-                .glassEffect(.regular, in: .capsule)
+                .aweMaterial(.regular, in: .capsule)
                 Button { steps.isEmpty ? send(chosen) : retry() } label: {
                     ZStack {
                         if isSending { ProgressView().tint(.black) }
@@ -116,7 +117,7 @@ struct ShareSheet: View {
                     }
                     .foregroundStyle(.black).frame(minWidth: 40).frame(height: 30)
                 }
-                .buttonStyle(.glassProminent).buttonBorderShape(.capsule).tint(.white)
+                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(.white)
                 .allowsHitTesting(!isSending && !isDone)
             }
         }

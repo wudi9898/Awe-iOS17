@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 import UIKit
 
@@ -51,14 +52,15 @@ final class PokeRecognizer: UIGestureRecognizer {
     override func reset() { starts = [:] }
 }
 
-struct PokeGesture: UIGestureRecognizerRepresentable {
-    let space: NamedCoordinateSpace
+struct PokeGesture: UIViewRepresentable {
     let action: (CGPoint) -> Void
-    func makeUIGestureRecognizer(context: Context) -> PokeRecognizer { PokeRecognizer() }
-    func updateUIGestureRecognizer(_ r: PokeRecognizer, context: Context) {
-        let converter = context.converter
-        r.onPoke = { action(converter.convert(globalPoint: $0, to: space)) }
+    func makeUIView(context: Context) -> TouchAnchor17 { TouchAnchor17(PokeRecognizer()) }
+    func updateUIView(_ v: TouchAnchor17, context: Context) {
+        (v.recognizer as? PokeRecognizer)?.onPoke = { [weak v] point in
+            if let v { action(v.convert(point, from: nil)) }
+        }
     }
+    static func dismantleUIView(_ v: TouchAnchor17, coordinator: ()) { v.detach() }
 }
 
 /// 冒出来的爱心，过一秒自己收走

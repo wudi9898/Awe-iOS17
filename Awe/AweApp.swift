@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 @main
@@ -154,7 +155,7 @@ struct RootView: View {
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 18).padding(.vertical, 11)
-                    .glassEffect(.regular, in: .capsule)
+                    .aweMaterial(.regular, in: .capsule)
                     .padding(.horizontal, 24).padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .allowsHitTesting(false)
@@ -186,11 +187,11 @@ struct RootView: View {
         case .feed:
             let model = router.model(router.stream)
             WatchScreen(model: model, isFront: router.path.last == route, isMain: true)
-                .navigationTransition(.zoom(sourceID: router.fromPill ? "pill" : model.current?.id ?? "", in: wall))
+
         case .watch(let model, let from):
             WatchScreen(model: model, isFront: router.path.last == route)
-                .navigationTransition(.zoom(sourceID: model.current?.id ?? "", in: from))
-        case .live(let room, let id, let from): LiveRoomScreen(room: room).navigationTransition(.zoom(sourceID: id, in: from))
+
+        case .live(let room, let id, let from): LiveRoomScreen(room: room)
         case .listen(let l): ListenScreen(listener: l, isFront: router.path.last == route)
         case .post(let id): SinglePostScreen(id: id, isFront: router.path.last == route)
         case .author(let a): AuthorScreen(author: a).page()

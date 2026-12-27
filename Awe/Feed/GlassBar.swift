@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 画面上唯一的一条玻璃。
@@ -105,8 +106,8 @@ struct GlassBar: View {
         .contentShape(.capsule)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
         .onTapGesture { if clean == nil { open() } }
-        .highPriorityGesture(drag, isEnabled: clean?.isZoomed != true)
-        .glassEffect(hasGlass ? .regular : .identity, in: .capsule)
+        .highPriorityGesture(drag, including: clean?.isZoomed == true ? .subviews : .all)
+        .aweMaterial(hasGlass ? .regular : .identity, in: .capsule)
         .animation(.smooth(duration: 0.28), value: post.id)
         .animation(.smooth(duration: 0.2), value: scrub == nil)
         .animation(.smooth(duration: 0.2), value: flips)

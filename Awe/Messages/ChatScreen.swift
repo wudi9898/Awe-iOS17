@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 一段聊天。自己的话是白底黑字，对方的是浅灰
@@ -35,20 +36,20 @@ struct ChatScreen: View {
             .animation(.smooth(duration: 0.28), value: list.last?.id)
         }
         .defaultScrollAnchor(.bottom)
-        .defaultScrollAnchor(.bottom, for: .sizeChanges)
+
         .scrollDismissesKeyboard(.interactively)
-        .scrollEdgeEffectStyle(.soft, for: .all)
+
         .overlay {
             if list.isEmpty {
                 if let e = chat.error {
                     ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
-                        Button(chat.needsLogin ? "登录" : "重试") { if chat.needsLogin { router.showsLogin = true } else { tries += 1 } }.buttonStyle(.glass)
+                        Button(chat.needsLogin ? "登录" : "重试") { if chat.needsLogin { router.showsLogin = true } else { tries += 1 } }.buttonStyle(.bordered)
                     }
                 }
                 else if chat.isLoading { ProgressView() }
             }
         }
-        .safeAreaBar(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             Composer(placeholder: "发消息", draft: draft, onPhoto: { data in
                 guard Features.sendingEnabled else { router.say(Features.sendingNote); return }
                 chat.send(image: data)

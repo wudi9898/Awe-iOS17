@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 四条流。首页和看视频的页面共用一个选择，在哪边切另一边都跟着
@@ -85,7 +86,7 @@ struct StreamFlash: View {
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(.black.opacity(0.15)), in: .capsule)
+                .aweMaterial(.regular.tint(.black.opacity(0.15)), in: .capsule)
                 .transition(.blurReplace.combined(with: .offset(y: -8)))
             }
         }

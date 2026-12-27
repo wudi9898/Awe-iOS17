@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 从通知点进来的单条作品
@@ -160,7 +161,7 @@ struct PostGrid: View {
         }
         .buttonStyle(.plain)
         .id(post.id)
-        .matchedTransitionSource(id: post.id, in: zoom) { $0.clipShape(.rect(cornerRadius: 0)) }
+
         .accessibilityLabel(watched ? "刚刚看过，\(post.caption)" : post.caption)
         .onAppear { if post.id == list.items.last?.id { Task { await list.loadMore() } } }
     }
@@ -169,11 +170,11 @@ struct PostGrid: View {
         if let e = list.error {
             if case .needsLogin = e {
                 ContentUnavailableView { Label("登录后查看", systemImage: "person.crop.circle") } actions: {
-                    Button("登录") { router.showsLogin = true }.buttonStyle(.glass)
+                    Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
                 }
             } else {
                 ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e.localizedDescription) } actions: {
-                    Button("重试") { Task { await list.retry() } }.buttonStyle(.glass)
+                    Button("重试") { Task { await list.retry() } }.buttonStyle(.bordered)
                 }
             }
         } else if list.hasLoaded, !list.isLoading {
@@ -211,10 +212,10 @@ extension View {
         overlay(alignment: .bottomTrailing) {
             if let id = resume.watched {
                 Button { resume.scroll(id) } label: {
-                    Label("刚刚看过", systemImage: "chevron.up").font(.footnote.weight(.semibold)).labelIconToTitleSpacing(4)
+                    Label("刚刚看过", systemImage: "chevron.up").font(.footnote.weight(.semibold))
                         .padding(.horizontal, 14).frame(height: 40).contentShape(.capsule)
                 }
-                .buttonStyle(.plain).glassEffect(.regular.tint(.page.opacity(0.5)), in: .capsule)
+                .buttonStyle(.plain).aweMaterial(.regular.tint(.page.opacity(0.5)), in: .capsule)
                 .padding(.trailing, 16).padding(.bottom, 12)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }

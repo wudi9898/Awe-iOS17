@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 看视频。画面上只有底下一条玻璃，其余都在它里面
@@ -98,7 +99,7 @@ struct WatchScreen: View {
                                 .transition(.blurReplace)
                         } else if isWide {
                             dock(post, isOpen: docks, height: full - safe.top - 8 - Self.barBottom(safe))
-                                .matchedTransitionSource(id: "panel", in: glass)
+
                                 .transition(.blurReplace)
                         } else {
                             GlassBar(post: post, model: model, clean: clean, locksSpeed: locksSpeed, scrub: $scrub, burst: { hearts.pop(at: $0, size: 40) }) {
@@ -107,7 +108,7 @@ struct WatchScreen: View {
                                 if post.live == nil { sheetHeight = full * Self.panelFraction }
                             }
                             .frame(width: clean?.width(post)).frame(maxWidth: .infinity)
-                            .matchedTransitionSource(id: "panel", in: glass)
+
                             .transition(.blurReplace)
                         }
                     }
@@ -139,16 +140,16 @@ struct WatchScreen: View {
                 }
                 // 玻璃条被面板盖住的时候，倍速提示浮在画面上
                 if let b = model.pool.boost, below > 40 || docks {
-                    SpeedLabel(speed: b, locks: locksSpeed).padding(.horizontal, 18).frame(height: 44).glassEffect(.regular, in: .capsule)
+                    SpeedLabel(speed: b, locks: locksSpeed).padding(.horizontal, 18).frame(height: 44).aweMaterial(.regular, in: .capsule)
                         .padding(.top, safe.top + 12).padding(.trailing, safe.trailing)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.opacity)
                 }
               }
               .animation(.smooth(duration: 0.2), value: model.pool.boost == nil)
-              .gesture(SpeedHold(pool: model.pool, locks: $locksSpeed) {
+              .background(SpeedHold(pool: model.pool, locks: $locksSpeed) {
                   model.current.map { !$0.isGallery && $0.live == nil } == true && !writes
-              })
+              }.allowsHitTesting(false))
               if let fold, let post = model.current {
                   deck(post, in: fold.second, trailing: fold.isTabletop ? 0 : safe.trailing, holdsControls: fold.isTabletop,
                        bottom: max(min(safe.bottom, 40) - 12, 12))
@@ -205,7 +206,7 @@ struct WatchScreen: View {
                         // 拉到全屏也不让系统在后面加黑，和半屏时一样透
                         .presentationBackgroundInteraction(.enabled)
                         .presentationContentInteraction(.scrolls)
-                        .navigationTransition(.zoom(sourceID: "panel", in: glass))
+
                         .background { SheetClosing { closePanel() } }
                 }
             }
@@ -271,11 +272,12 @@ struct WatchScreen: View {
             .scrollPosition(id: Binding(get: { router.stream }, set: { if let s = $0, isFront { router.stream = s } }))
             .scrollIndicators(.hidden)
             .scrollDisabled(showsPanel || writes || showsTools || isClean)
-            .onScrollPhaseChange { old, phase, at in
-                isSwiping = phase == .interacting || phase == .decelerating
-                // 已经在最前面了还往右拉：回首页
-                if old == .interacting, phase != .interacting, at.geometry.contentOffset.x < -44 { router.back() }
-            }
+            .simultaneousGesture(DragGesture().onChanged { v in
+                if abs(v.translation.width) > abs(v.translation.height) { isSwiping = true }
+            }.onEnded { v in
+                if isSwiping && v.translation.width > 70 && v.startLocation.x < 48 && router.stream == StreamOrder.shared.shown.first { router.back() }
+                isSwiping = false
+            })
         } else if !model.posts.isEmpty {
             page(model, true)
         }
@@ -305,7 +307,7 @@ struct WatchScreen: View {
         }
         .frame(width: width, height: isOpen ? height : isClean ? 44 : 54, alignment: .topLeading)
         .clipShape(shape)
-        .glassEffect(.regular.tint(.black.opacity(isOpen ? 0.28 : 0)), in: shape)
+        .aweMaterial(.regular.tint(.black.opacity(isOpen ? 0.28 : 0)), in: shape)
     }
 
     /// 半折时的另一半：上面一条进度和前后翻，下面是作品详情和评论。直接写在底色上，不再套卡片
@@ -338,7 +340,7 @@ struct WatchScreen: View {
         Button(name, systemImage: symbol) { model.onStep?(by) }
             .labelStyle(.iconOnly).font(.system(size: 16, weight: .semibold)).buttonStyle(.plain)
             .frame(width: 44, height: 44).contentShape(.circle)
-            .glassEffect(.regular, in: .circle)
+            .aweMaterial(.regular, in: .circle)
     }
 
     /// 画面差不多和屏幕一样宽时，左右边跟画面对齐；画面窄就收在它里面

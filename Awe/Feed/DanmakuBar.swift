@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 弹幕按钮：标题左上方淡淡的一个「弹」，不抢画面，关掉时划一道。点开是开关、设置和发弹幕
@@ -56,7 +57,7 @@ struct DanmakuOptions: View {
         LabeledContent("不透明度") { Slider(value: $s.opacity, in: DanmakuSettings.opacities).frame(maxWidth: 170) }
         LabeledContent {
             Slider(value: $s.vertical, in: DanmakuSettings.verticals).frame(maxWidth: 170)
-        } label: { Text("位置") } 
+        } label: { Text("位置") }
         LabeledContent("颜色") { DanmakuColors(settings: s) }
     }
 }
@@ -161,7 +162,7 @@ struct DanmakuBar: View {
             }
             .foregroundStyle(.white)
             .frame(minHeight: 54)
-            .glassEffect(.regular, in: .rect(cornerRadius: 27))
+            .aweMaterial(.regular, in: .rect(cornerRadius: 27))
             if showsEmoticons {
                 EmoticonGrid { draft.insert($0) } delete: { draft.deleteBackward() }
                     .transition(.move(edge: .bottom).combined(with: .opacity))

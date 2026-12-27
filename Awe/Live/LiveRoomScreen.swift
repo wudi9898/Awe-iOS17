@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
+// Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 /// 上下滑能翻到的那些直播间，从哪面墙进来就是哪面墙的顺序
@@ -11,7 +12,7 @@ struct LiveRoomScreen: View {
     @Environment(AweClient.self) private var client
     @State private var rooms: [LiveRoom]
     @State private var current: String
-    @State private var position: ScrollPosition
+    @State private var position: String?
     /// 手指翻的才算换房间。折叠、转屏时位置也会变，那不算
     @State private var isTurning = false
     @State private var writes = false
@@ -21,7 +22,7 @@ struct LiveRoomScreen: View {
         let all = LiveLineup.rooms
         _rooms = State(initialValue: all.contains { $0.id == room.id } ? all : [room])
         _current = State(initialValue: room.id)
-        _position = State(initialValue: ScrollPosition(id: room.id))
+        _position = State(initialValue: room.id)
     }
 
     var body: some View {
@@ -39,14 +40,9 @@ struct LiveRoomScreen: View {
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.paging)
-            .scrollPosition($position)
-            .onScrollPhaseChange { _, phase in
-                isTurning = phase != .idle
-                if phase == .idle { Task { await more() } }
-                if phase == .idle, position.viewID(type: String.self) != current { position.scrollTo(id: current) }
-            }
-            .onChange(of: position.viewID(type: String.self)) { _, id in if isTurning, let id { current = id } }
-            .onChange(of: box) { position.scrollTo(id: current) }
+            .scrollPosition(id: $position)
+            .onChange(of: position) { _, id in if let id { current = id } }
+            .onChange(of: box) { position = current }
             .scrollIndicators(.hidden)
             .scrollDisabled(writes)
             .ignoresSafeArea()
@@ -54,7 +50,7 @@ struct LiveRoomScreen: View {
         .background(Color(AmbientView.base))
         .immersive()
         // 抖音直播间不显示时间和电量，顶上整行留给主播和观众
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
         .statusBarHidden()
         .task(id: current) { await more() }
@@ -165,7 +161,7 @@ private struct LivePage: View {
             .contentShape(.rect)
             // 只装在画面这一层：装在外面会把上面按钮的点击也抢走
             .gesture(taps)
-            .gesture(PokeGesture(space: .named("live")) { like(at: $0) })
+            .background(PokeGesture { like(at: $0) }.allowsHitTesting(false))
             HeartLayer(hearts: hearts)
             if !isClear {
                 Group {
@@ -231,7 +227,7 @@ private struct LivePage: View {
                 ContentUnavailableView("直播已结束", systemImage: "play.slash")
             } else if let e = player.error {
                 ContentUnavailableView { Label("无法播放", systemImage: "play.slash") } description: { Text(e) } actions: {
-                    Button("重试") { Task { await player.open(room) } }.buttonStyle(.glass)
+                    Button("重试") { Task { await player.open(room) } }.buttonStyle(.bordered)
                 }
             } else if player.isWaiting { ProgressView().controlSize(.large) }
             if flies, !isClear { FlyingChat(chat: chat, topInset: 64, right: 0) }
@@ -257,7 +253,7 @@ private struct LivePage: View {
             Button("关闭", systemImage: "xmark") { router.back() }
                 .labelStyle(.iconOnly).font(.system(size: 15, weight: .semibold)).buttonStyle(.plain)
                 .frame(width: 44, height: 44).contentShape(.circle)
-                .glassEffect(.regular, in: .circle)
+                .aweMaterial(.regular, in: .circle)
         }
         .foregroundStyle(.white)
     }
@@ -290,7 +286,7 @@ private struct LivePage: View {
         }
         .padding(.leading, 4).padding(.trailing, isFollowed == true ? 16 : 6)
         .frame(height: 44)
-        .glassEffect(.regular, in: .capsule)
+        .aweMaterial(.regular, in: .capsule)
     }
 
     @ViewBuilder private func audience(_ faces: Int) -> some View {
@@ -308,7 +304,7 @@ private struct LivePage: View {
             }
             .padding(.leading, viewers.isEmpty ? 14 : 8).padding(.trailing, 14)
             .frame(height: 44)
-            .glassEffect(.regular, in: .capsule)
+            .aweMaterial(.regular, in: .capsule)
             .fixedSize()
             .animation(.smooth(duration: 0.3), value: chat.viewers)
             .animation(.smooth(duration: 0.3), value: count)
@@ -342,7 +338,7 @@ private struct LivePage: View {
                         .frame(maxWidth: .infinity).frame(height: 44).contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular, in: .capsule)
+                    .aweMaterial(.regular, in: .capsule)
                     if !p.splitsActions { actions }
                 }
                 .transition(.blurReplace)
@@ -372,7 +368,7 @@ private struct LivePage: View {
         func body(content: Content) -> some View {
             content.labelStyle(.iconOnly).font(.system(size: 18, weight: .medium)).buttonStyle(.plain).menuStyle(.button)
                 .frame(width: 44, height: 44).contentShape(.circle)
-                .glassEffect(.regular, in: .circle)
+                .aweMaterial(.regular, in: .circle)
         }
     }
 
