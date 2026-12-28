@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified for iOS 17, 2026-12-28
 import SwiftUI
@@ -65,7 +66,7 @@ struct PokeGesture: UIViewRepresentable {
 
 /// 冒出来的爱心，过一秒自己收走
 @MainActor
-@Observable
+@Perceptible
 final class Hearts {
     struct Heart: Identifiable { let id = UUID(); let at: CGPoint; let tilt: Double; let size: CGFloat }
     private(set) var all: [Heart] = []
@@ -86,14 +87,16 @@ final class Hearts {
 
 struct HeartLayer: View {
     let hearts: Hearts
-    var body: some View { ForEach(hearts.all) { HeartBurst(heart: $0).position($0.at) }.allowsHitTesting(false) }
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View { ForEach(hearts.all) { HeartBurst(heart: $0).position($0.at) }.allowsHitTesting(false) }
 }
 
 private struct HeartBurst: View {
     let heart: Hearts.Heart
     @State private var shown = false
     @State private var gone = false
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Image(systemName: "heart.fill")
             .font(.system(size: heart.size))
             .foregroundStyle(Color.brand)
@@ -102,7 +105,7 @@ private struct HeartBurst: View {
             .opacity(gone ? 0 : shown ? 1 : 0)
             .offset(y: gone ? -60 : 0)
             .onAppear {
-                withAnimation(.bouncy(duration: 0.3, extraBounce: 0.2)) { shown = true }
+                withAnimation(.bouncy16(duration: 0.3, extraBounce: 0.2)) { shown = true }
                 withAnimation(.easeIn(duration: 0.35).delay(0.45)) { gone = true }
             }
     }

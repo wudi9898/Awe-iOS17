@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import Observation
+import Perception
 import WebKit
 
 /// 直播间里的实时消息和发言。
@@ -8,7 +8,7 @@ import WebKit
 /// 后台开一个看不见的官方直播间网页，由它自己连弹幕服务器，这里只截它收到的数据来解。
 /// 发言、点赞也交给它的官方入口：直接调接口会让抖音作废登录。
 @MainActor
-@Observable
+@Perceptible
 public final class LiveChat {
     public struct Badge: Hashable, Sendable {
         public let url: URL
@@ -51,20 +51,20 @@ public final class LiveChat {
     public private(set) var hasEnded = false
     private(set) var track: DanmakuTrack?
 
-    @ObservationIgnored private let page: DYHiddenPage
-    @ObservationIgnored private let tap = Tap()
-    @ObservationIgnored private var room: LiveRoom?
-    @ObservationIgnored private var visit = UUID()
-    @ObservationIgnored private var list: [DYLiveIMEvent] = []
-    @ObservationIgnored private var pending: [DYLiveIMEvent] = []
-    @ObservationIgnored private var stats = DYLiveRoomStats()
-    @ObservationIgnored private var flush: Task<Void, Never>?
-    @ObservationIgnored private var polling: Task<Void, Never>?
+    @PerceptionIgnored private let page: DYHiddenPage
+    @PerceptionIgnored private let tap = Tap()
+    @PerceptionIgnored private var room: LiveRoom?
+    @PerceptionIgnored private var visit = UUID()
+    @PerceptionIgnored private var list: [DYLiveIMEvent] = []
+    @PerceptionIgnored private var pending: [DYLiveIMEvent] = []
+    @PerceptionIgnored private var stats = DYLiveRoomStats()
+    @PerceptionIgnored private var flush: Task<Void, Never>?
+    @PerceptionIgnored private var polling: Task<Void, Never>?
     /// 截到原始数据之后就不再读页面文字，免得同一条出两遍
-    @ObservationIgnored private var hasRaw = false
-    @ObservationIgnored private var lineNumber = 0
-    @ObservationIgnored private var taps = 0
-    @ObservationIgnored private var liking: Task<Void, Never>?
+    @PerceptionIgnored private var hasRaw = false
+    @PerceptionIgnored private var lineNumber = 0
+    @PerceptionIgnored private var taps = 0
+    @PerceptionIgnored private var liking: Task<Void, Never>?
 
     public init() {
         page = DYHiddenPage(tag: "live", idleSeconds: 2)

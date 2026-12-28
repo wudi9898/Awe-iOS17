@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -18,7 +19,8 @@ struct SearchScreen: View {
     /// 返回键在右边那一竖条里（Duo 外屏、内屏横着），搜索框自己占顶上一行；否则和返回键同一行
     @State private var hasSideStrip = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group {
             if submitted != nil { results } else if text.isEmpty { SearchHome(guesses: Bindable(router).guesses, search: submit, open: submit) } else { hintList }
         }
@@ -32,7 +34,7 @@ struct SearchScreen: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { if hasSideStrip { field.padding(.horizontal, 16).padding(.bottom, 6) } }
         .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 } action: { hasSideStrip = $0 }
-        .onChange(of: text) { _, t in if t != submitted { submitted = nil } }
+        .change16(of: text) { _, t in if t != submitted { submitted = nil } }
         .task(id: text) {
             guard !text.isEmpty, submitted == nil else { hints = []; return }
             try? await Task.sleep(for: .milliseconds(250))
@@ -50,7 +52,7 @@ struct SearchScreen: View {
 
     private var hintList: some View {
         List(hints, id: \.self) { h in
-            Button { submit(h) } label: { Label(h, systemImage: "magnifyingglass").contentShape(.rect) }.buttonStyle(.plain).listRowBackground(Color.clear)
+            Button { submit(h) } label: { Label(h, systemImage: "magnifyingglass").contentShape(Rectangle()) }.buttonStyle(.plain).listRowBackground(Color.clear)
         }
         .listStyle(.plain)
     }
@@ -63,7 +65,7 @@ struct SearchScreen: View {
                 Spacer()
                 if scope == .posts, let posts, posts.items.contains(where: Listener.fits) {
                     Button { router.listen(posts.feed(from: 0, name: submitted ?? "")) } label: {
-                        Label("听", systemImage: "headphones").font(.subheadline.weight(.medium)).frame(height: 40).contentShape(.rect)
+                        Label("听", systemImage: "headphones").font(.subheadline.weight(.medium)).frame(height: 40).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityLabel("听这些结果").transition(.opacity)
                 }
@@ -84,8 +86,8 @@ struct SearchScreen: View {
                 .listStyle(.plain)
                 .overlay {
                     if users.items.isEmpty {
-                        if let e = users.error { ContentUnavailableView("无法搜索", systemImage: "magnifyingglass", description: Text(e.localizedDescription)) }
-                        else if users.hasLoaded, !users.isLoading { ContentUnavailableView("没有找到相关用户", systemImage: "person") }
+                        if let e = users.error { Empty16("无法搜索", systemImage: "magnifyingglass", description: Text(e.localizedDescription)) }
+                        else if users.hasLoaded, !users.isLoading { Empty16("没有找到相关用户", systemImage: "person") }
                         else { ProgressView() }
                     }
                 }

@@ -1,10 +1,11 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
 import SwiftUI
 
 @MainActor
-@Observable
+@Perceptible
 final class CommentsModel {
     let post: Post
     private(set) var items: [Comment] = []
@@ -20,10 +21,10 @@ final class CommentsModel {
     var people: [Author] { var seen = Set<String>(); return items.map(\.author).filter { seen.insert($0.id).inserted } }
     private(set) var error: String?
     private var likes: [String: Bool] = [:]
-    @ObservationIgnored private var cursor: String?
-    @ObservationIgnored private var hasMore = true
-    @ObservationIgnored private var replyCursor: [String: String?] = [:]
-    @ObservationIgnored private let client = AweClient.shared
+    @PerceptionIgnored private var cursor: String?
+    @PerceptionIgnored private var hasMore = true
+    @PerceptionIgnored private var replyCursor: [String: String?] = [:]
+    @PerceptionIgnored private let client = AweClient.shared
 
     init(_ post: Post) { self.post = post; total = post.comments }
 
@@ -51,14 +52,14 @@ final class CommentsModel {
         defer { loadingReplies.remove(c.id) }
         guard let p = try? await client.replies(post, to: c, replyCursor[c.id] ?? nil) else { return }
         let seen = Set((replies[c.id] ?? []).joined().map(\.id)), more = p.items.filter { !seen.contains($0.id) }
-        if !more.isEmpty { withAnimation(.smooth(duration: 0.32)) { replies[c.id, default: []].append(more) } }
+        if !more.isEmpty { withAnimation(.smooth16(duration: 0.32)) { replies[c.id, default: []].append(more) } }
         replyCursor[c.id] = p.next
     }
 
     func collapse(_ c: Comment) {
         guard !closing.contains(c.id) else { return }
         // 移除中的视图不参与排版，会和下面的叠在一起。先在原地收到 0 再移除
-        withAnimation(.smooth(duration: 0.32)) { _ = closing.insert(c.id) } completion: {
+        withAnimation(.smooth16(duration: 0.32)) { _ = closing.insert(c.id) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
             self.replies[c.id] = nil
             self.replyCursor[c.id] = nil
             self.closing.remove(c.id)
@@ -77,7 +78,7 @@ final class CommentsModel {
 
     func send(_ text: String, _ image: Data?, to target: (thread: Comment, reply: Comment?)?) async throws {
         let c = try await client.send(text, image: image, on: post, thread: target?.thread, target: target?.reply)
-        withAnimation(.smooth(duration: 0.3)) {
+        withAnimation(.smooth16(duration: 0.3)) {
             if let t = target?.thread { replies[t.id, default: []].insert([c], at: 0) } else { items.insert(c, at: 0) }
         }
         total += 1
@@ -88,7 +89,7 @@ final class CommentsModel {
         Task {
             do {
                 try await client.delete(c)
-                withAnimation(.smooth(duration: 0.3)) {
+                withAnimation(.smooth16(duration: 0.3)) {
                     items.removeAll { $0.id == c.id }
                     for k in replies.keys { replies[k] = replies[k]?.map { $0.filter { $0.id != c.id } }.filter { !$0.isEmpty } }
                 }
@@ -130,7 +131,8 @@ struct PostPanel: View {
 
     private func openAuthor(_ a: Author) { close(); router.open(.author(a)) }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ScrollViewReader { scroll in ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 PostHeader(post: post, model: feed, strip: strip, openAuthor: openAuthor) { close(); router.open(.settings) }
@@ -144,14 +146,14 @@ struct PostPanel: View {
             }
             .padding(.bottom, 8)
         }}
-        .contentMargins(.top, 28, for: .scrollContent)
+        .padding(.top, 28)
         .scrollDismissesKeyboard(.interactively)
 
         .safeAreaInset(edge: .bottom, spacing: 0) { composer }
         // Duo 外屏右侧的系统栏只在上半截，面板里不用给它让位；底下也一直铺到面板边上
         .ignoresSafeArea(.container, edges: isDocked ? [] : [.horizontal, .bottom])
         .onGeometryChange(for: CGFloat.self) { !isDocked && $0.frame(in: .global).minY < 120 ? $0.safeAreaInsets.trailing : 0 } action: { new in
-            withAnimation(.smooth(duration: 0.25)) { strip = new }
+            withAnimation(.smooth16(duration: 0.25)) { strip = new }
         }
         .onAppear { client.warmUp() }
         .task(id: post.id) {
@@ -164,10 +166,10 @@ struct PostPanel: View {
 
     @ViewBuilder private var empty: some View {
         if let e = model.error {
-            ContentUnavailableView { Label("无法加载评论", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
+            Empty16 { Label("无法加载评论", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
                 Button("重试") { Task { await model.loadMore() } }.buttonStyle(.bordered)
             }
-        } else { ContentUnavailableView("暂无评论", systemImage: "bubble") }
+        } else { Empty16("暂无评论", systemImage: "bubble") }
     }
 
     /// 一条评论连同它的回复是一个整体。回复像拉窗帘一样往下展开，底下的跟着让位，不会叠在一起
@@ -186,7 +188,7 @@ struct PostPanel: View {
     /// 长串回复收起后，原来那条评论可能早就滚出去了，跟着滚回到它
     private func fold(_ c: Comment, _ scroll: ScrollViewProxy) {
         model.collapse(c)
-        withAnimation(.smooth(duration: 0.32)) { scroll.scrollTo(c.id) }
+        withAnimation(.smooth16(duration: 0.32)) { scroll.scrollTo(c.id) }
     }
 
     /// 整行都能点
@@ -206,10 +208,10 @@ struct PostPanel: View {
                 }
                 .padding(.leading, 68)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
             }
             if shown > 0, rest > 0 {
-                Button { fold(c, scroll) } label: { Text("收起").padding(.horizontal, 20).frame(minHeight: 44).contentShape(.rect) }
+                Button { fold(c, scroll) } label: { Text("收起").padding(.horizontal, 20).frame(minHeight: 44).contentShape(Rectangle()) }
             }
         }
         .font(.footnote.weight(.medium))
@@ -241,7 +243,7 @@ struct PostPanel: View {
                             Button { picture = p } label: {
                                 RemoteImage(url: p.thumb, pixels: 400)
                                     .frame(width: min(max(120 * p.aspect, 70), 180), height: 120)
-                                    .clipShape(.rect(cornerRadius: 10))
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
                         }
@@ -261,26 +263,26 @@ struct PostPanel: View {
                 VStack(spacing: 2) {
                     Image(systemName: on ? "heart.fill" : "heart")
                         .font(.system(size: 17))
-                        .contentTransition(.symbolEffect(.replace))
-                        .symbolEffect(.bounce, value: on)
-                    Text(model.likeCount(c) > 0 ? model.likeCount(c).short : " ").font(.caption2.monospacedDigit()).contentTransition(.numericText())
+
+
+                    Text(model.likeCount(c) > 0 ? model.likeCount(c).short : " ").font(.caption2.monospacedDigit()).contentTransition(.identity)
                 }
                 .foregroundStyle(on ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
                 .frame(minWidth: 34, minHeight: 38)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .sensoryFeedback(.impact(weight: .light), trigger: model.isLiked(c))
+            .feedback16(.impact(weight: .light), trigger: model.isLiked(c))
             .accessibilityLabel("赞")
         }
         .padding(.leading, small ? 68 : 20).padding(.trailing, 14).padding(.vertical, small ? 7 : 9)
-        .contentShape(.rect)
+        .contentShape(Rectangle())
         .onTapGesture { reply(to: c, in: thread) }
         .accessibilityAction(named: "回复") { reply(to: c, in: thread) }
         .contextMenu {
-            Button("拷贝", systemImage: "doc.on.doc") { UIPasteboard.general.string = c.text }
-            Button("回复", systemImage: "arrowshape.turn.up.left") { reply(to: c, in: thread) }
-            if client.isMine(c) { Button("删除", systemImage: "trash", role: .destructive) { model.delete(c, router: router) } }
+            icon16("拷贝", systemImage: "doc.on.doc") { UIPasteboard.general.string = c.text }
+            icon16("回复", systemImage: "arrowshape.turn.up.left") { reply(to: c, in: thread) }
+            if client.isMine(c) { icon16("删除", systemImage: "trash", role: .destructive) { model.delete(c, router: router) } }
         }
     }
 
@@ -288,7 +290,7 @@ struct PostPanel: View {
         Composer(placeholder: target.map { "回复 \(($0.reply ?? $0.thread).author.name)" } ?? "说点什么", draft: draft,
                  isSending: isSending, attachment: attachment, removeAttachment: { attachment = nil }, onPhoto: { attachment = $0 }, mentions: true, others: model.people,
                  bottom: bottomGap ?? (isDocked ? 8 : 16), allows: { client.session == .signedIn ? true : { router.showsLogin = true; return false }() }, send: send)
-            .onChange(of: draft.isFocused) { _, on in
+            .change16(of: draft.isFocused) { _, on in
                 if on {
                     if client.session != .signedIn { draft.blur(); router.showsLogin = true } else { client.composeBegan() }
                 } else if draft.text.isEmpty, attachment == nil { target = nil }
@@ -320,7 +322,8 @@ private struct PanelCaption: View {
     @State private var shown: CGFloat = 0
     @State private var whole: CGFloat = 0
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(alignment: .leading, spacing: 4) {
             RichText(text, size: 21).font(.body).textSelection(.enabled).lineLimit(isOpen ? nil : 4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -330,9 +333,9 @@ private struct PanelCaption: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { whole = $0 }
                 }
             if isOpen || whole > shown + 2 {
-                Button(isOpen ? "收起" : "展开") { withAnimation(.smooth(duration: 0.3)) { isOpen.toggle() } }
+                Button(isOpen ? "收起" : "展开") { withAnimation(.smooth16(duration: 0.3)) { isOpen.toggle() } }
                     .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).buttonStyle(.plain)
-                    .frame(minHeight: 32).contentShape(.rect)
+                    .frame(minHeight: 32).contentShape(Rectangle())
             }
         }
     }
@@ -348,7 +351,8 @@ private struct PostHeader: View {
     @Environment(Router.self) private var router
     @State private var shares = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let r = Reactions.of(post)
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -360,7 +364,7 @@ private struct PostHeader: View {
                             PostMeta(post: post, declares: true).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                         }
                     }
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 Spacer(minLength: 0)
@@ -370,7 +374,7 @@ private struct PostHeader: View {
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
                         .foregroundStyle(r.isFollowed ? .secondary : .primary)
-                        .sensoryFeedback(.success, trigger: r.isFollowed) { old, new in !old && new }
+                        .feedback16(.success, trigger: r.isFollowed) { old, new in !old && new }
                 }
             }
             .padding(.trailing, strip > 40 ? strip - 20 : 0)
@@ -390,7 +394,7 @@ private struct PostHeader: View {
     private func action(_ symbol: String, _ text: String, _ name: String, tint: Color?, bounce: Int = 0, _ run: @escaping () -> Void) -> some View {
         Button(action: run) { label(symbol, text, tint, bounce) }
             .buttonStyle(.plain)
-            .sensoryFeedback(.impact(weight: .light), trigger: tint != nil)
+            .feedback16(.impact(weight: .light), trigger: tint != nil)
             .accessibilityLabel(name)
             .accessibilityValue(text)
             .accessibilityAddTraits(tint != nil ? .isSelected : [])
@@ -401,15 +405,15 @@ private struct PostHeader: View {
             Image(systemName: symbol)
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(tint ?? .primary)
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: tint != nil)
-                .symbolEffect(.bounce, options: .speed(1.6), value: bounce)
+
+
+
                 .frame(height: 24)
-            if let text { Text(text).font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(.secondary).contentTransition(.numericText()) }
+            if let text { Text(text).font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(.secondary).contentTransition(.identity) }
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: text == nil ? 40 : .infinity, minHeight: 44, alignment: text == nil ? .trailing : .leading)
-        .contentShape(.rect)
+        .contentShape(Rectangle())
     }
 }
 
@@ -422,7 +426,8 @@ private struct MoreMenu<Label: View>: View {
     @Environment(AweClient.self) private var client
     @Environment(Router.self) private var router
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let clock = model.pool.clock, tools = PostTools(post: post, model: model, client: client, router: router)
         Menu {
             if !post.isGallery {
@@ -439,9 +444,9 @@ private struct MoreMenu<Label: View>: View {
                         .pickerStyle(.menu)
                 }
             }
-            Button("保存到相册", systemImage: "square.and.arrow.down", action: tools.save)
-            Button("不感兴趣", systemImage: "hand.thumbsdown", action: tools.dislike)
-            Section { Button("设置", systemImage: "gearshape", action: openSettings) }
+            icon16("保存到相册", systemImage: "square.and.arrow.down", action: tools.save)
+            icon16("不感兴趣", systemImage: "hand.thumbsdown", action: tools.dislike)
+            Section { icon16("设置", systemImage: "gearshape", action: openSettings) }
         } label: { label }
             .buttonStyle(.plain)
             .accessibilityLabel("更多")
@@ -458,27 +463,28 @@ struct PictureViewer: View {
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
     /// 手指拉了多远，松手或者被系统打断就自己弹回去
-    @GestureState(resetTransaction: Transaction(animation: .spring(duration: 0.35))) private var pull = CGSize.zero
+    @GestureState(resetTransaction: Transaction(animation: .spring16(duration: 0.35))) private var pull = CGSize.zero
     /// 拉够了，图自己往下走完
     @State private var fall: CGSize?
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let at = fall ?? pull, far = min(max(at.height, 0) / 320, 1)
         NavigationStack {
             Group { if let image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() } }
                 .scaleEffect(1 - far * 0.3)
                 .offset(at)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(.rect)
+                .contentShape(Rectangle())
                 .ignoresSafeArea()
                 .gesture(DragGesture()
                     .updating($pull) { v, s, _ in if s != .zero || v.translation.height > 0 { s = v.translation } }
                     .onEnded { v in if v.translation.height > 110 || (v.translation.height > 20 && v.predictedEndTranslation.height > 320) { leave(from: v.translation) } })
                 .background(Color.clear)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("关闭", systemImage: "xmark") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { icon16("关闭", systemImage: "xmark") { dismiss() } } }
         }
         .background { Color.black.opacity(1 - far).ignoresSafeArea() }
-        .presentationBackground(.clear)
+
         .environment(\.colorScheme, .dark)
         .task {
             if let data { image = UIImage(data: data) } else if let url { image = await ImageStore.shared.image(url, pixels: 2400, key: key) }
@@ -487,7 +493,7 @@ struct PictureViewer: View {
 
     private func leave(from at: CGSize) {
         fall = at
-        withAnimation(.easeIn(duration: 0.2)) { fall = CGSize(width: at.width, height: 1200) } completion: {
+        withAnimation(.easeIn(duration: 0.2)) { fall = CGSize(width: at.width, height: 1200) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
             var t = Transaction()
             t.disablesAnimations = true
             withTransaction(t) { dismiss() }

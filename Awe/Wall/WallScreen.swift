@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -8,30 +9,24 @@ struct WallScreen: View {
     let zoom: Namespace.ID
     @Environment(AweClient.self) private var client
     @Environment(Router.self) private var router
-    @State private var strip: CGFloat = 0
     @State private var at: Stream? = StreamOrder.shared.first
 
-    var body: some View {
-        ScrollView(.horizontal) {
-            // 两面墙之间空出系统侧栏那么宽，不然隔壁那面会从侧栏底下露出来
-            LazyHStack(spacing: strip) {
-                ForEach(StreamOrder.shared.shown, id: \.self) { s in
-                    page(s).containerRelativeFrame(.horizontal)
-                }
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
+        TabView(selection: $at) {
+            ForEach(StreamOrder.shared.shown, id: \.self) { s in
+                page(s).tag(Optional(s))
             }
-            .scrollTargetLayout()
         }
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
-        .scrollPosition(id: $at)
-        .onChange(of: at) { _, s in if let s, router.path.isEmpty { router.stream = s } }
-        .onChange(of: router.stream) { _, s in if router.path.isEmpty, at != s { withAnimation(.smooth(duration: 0.3)) { at = s } } }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .clipped()
+        .change16(of: at) { _, s in if let s, router.path.isEmpty { router.stream = s } }
+        .change16(of: router.stream) { _, s in if router.path.isEmpty, at != s { withAnimation(.smooth16(duration: 0.3)) { at = s } } }
         // 看视频时换了频道，这边盖在底下不跟着动，露出来再对上
-        .onChange(of: router.path.isEmpty) { _, shown in if shown { at = router.stream } }
-        .onGeometryChange(for: CGFloat.self) { max($0.safeAreaInsets.leading, $0.safeAreaInsets.trailing) } action: { strip = $0 }
-        .scrollIndicators(.hidden)
+        .change16(of: router.path.isEmpty) { _, shown in if shown { at = router.stream } }
         // 墙一直在栈底，真正露出来才算
-        .onChange(of: router.path.isEmpty) { _, shown in if shown { client.warmUp() } }
-        .onChange(of: Locator.shared.city) { old, _ in
+        .change16(of: router.path.isEmpty) { _, shown in if shown { client.warmUp() } }
+        .change16(of: Locator.shared.city) { old, _ in
             guard old != nil else { return }
             router.nearby.reset()
             Task { await router.nearby.reload() }
@@ -39,17 +34,17 @@ struct WallScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { if let s = router.left, let post = router.model(s).current { ResumePill(post: post, zoom: zoom).padding(.bottom, 6) } }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { StreamTabs() }
+            ToolbarItem(placement: .navigationBarLeading) { StreamTabs() }
             // 不是系统按钮，留在顶上那一行，不进侧栏
-            ToolbarItem(placement: .topBarTrailing) {
-                Image(systemName: "magnifyingglass").font(.title3.weight(.semibold)).frame(width: 44, height: 44).contentShape(.rect)
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Image(systemName: "magnifyingglass").font(.title3.weight(.semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
                     .onTapGesture { router.open(.search) }
                     .accessibilityAddTraits(.isButton).accessibilityLabel("搜索")
             }
 
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread)
-                Button("我", systemImage: "person") { router.open(.me) }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                icon16("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread)
+                icon16("我", systemImage: "person") { router.open(.me) }
             }
         }
     }
@@ -72,10 +67,11 @@ private struct ResumePill: View {
     let post: Post
     let zoom: Namespace.ID
     @Environment(Router.self) private var router
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button(action: router.resume) {
             HStack(spacing: 10) {
-                RemoteImage(url: post.poster, pixels: 120).frame(width: 34, height: 34).clipShape(.rect(cornerRadius: 10))
+                RemoteImage(url: post.poster, pixels: 120).frame(width: 34, height: 34).clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("回到刚才的视频").font(.footnote.weight(.semibold))
                     Text(post.author.name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -101,7 +97,8 @@ private struct Wall: View {
     @State private var shelf = Shelf()
     @State private var height: CGFloat = 0
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ScrollView {
             CardWall(posts: model.posts, shelf: shelf, zoom: zoom) { i in
                 model.start(at: i)
@@ -116,7 +113,7 @@ private struct Wall: View {
         .overlay { FeedPlaceholder(model: model) }
         .task { await model.loadIfNeeded() }
         // 看到哪条，墙就先滚到哪条，缩回来时才落得准
-        .onChange(of: model.index) {
+        .change16(of: model.index) {
             shelf.arrange(model.posts)
             if shelf.places.indices.contains(model.index) { scroll.jump(y: max(shelf.places[model.index].frame.midY - height / 2, 0)) }
         }
@@ -127,17 +124,18 @@ struct FeedPlaceholder: View {
     let model: FeedModel
     @Environment(Router.self) private var router
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         switch model.phase {
         case .ready: EmptyView()
         case .loading: ProgressView().controlSize(.large)
-        case .empty: ContentUnavailableView("暂无内容", systemImage: "play.rectangle")
+        case .empty: Empty16("暂无内容", systemImage: "play.rectangle")
         case .needsLogin:
-            ContentUnavailableView { Label("登录后查看关注", systemImage: "person.2") } actions: {
+            Empty16 { Label("登录后查看关注", systemImage: "person.2") } actions: {
                 Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
             }
         case .failed(let why):
-            ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(why) } actions: {
+            Empty16 { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(why) } actions: {
                 Button("重试") { Task { await model.reload() } }.buttonStyle(.bordered)
             }
         }

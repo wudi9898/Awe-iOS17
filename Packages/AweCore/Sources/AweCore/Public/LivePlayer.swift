@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AVFoundation
-import Observation
+import Perception
 
 /// 一个直播间的播放
 @MainActor
-@Observable
+@Perceptible
 public final class LivePlayer {
     public private(set) var isWaiting = true
     public private(set) var error: String?
     /// 画面的真实尺寸，出第一帧之前是空的
     public private(set) var size: CGSize?
-    @ObservationIgnored private let engine = DYLiveFLV()
+    @PerceptionIgnored private let engine = DYLiveFLV()
     public var layer: CALayer { engine.layer }
 
     public init() {

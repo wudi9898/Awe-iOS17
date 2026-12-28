@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
@@ -6,7 +7,8 @@ struct GuideOverlay: View {
     let done: () -> Void
     @State private var shown = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { close() }
             VStack(alignment: .leading, spacing: 20) {
@@ -26,7 +28,7 @@ struct GuideOverlay: View {
             .scaleEffect(shown ? 1 : 0.92)
             .opacity(shown ? 1 : 0)
         }
-        .onAppear { withAnimation(.smooth(duration: 0.3)) { shown = true } }
+        .onAppear { withAnimation(.smooth16(duration: 0.3)) { shown = true } }
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
@@ -41,7 +43,7 @@ struct GuideOverlay: View {
     }
 
     private func close() {
-        withAnimation(.smooth(duration: 0.25)) { shown = false }
+        withAnimation(.smooth16(duration: 0.25)) { shown = false }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { done() }
     }
 }

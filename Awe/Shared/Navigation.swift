@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -13,20 +14,21 @@ struct SinglePostScreen: View {
         _model = State(initialValue: FeedModel { _ in ([try await AweClient.shared.post(id)], nil) })
     }
 
-    var body: some View { WatchScreen(model: model, isFront: isFront) }
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View { WatchScreen(model: model, isFront: isFront) }
 }
 
 /// 分页列表的数据：主页、收藏、搜索结果共用
 @MainActor
-@Observable
+@Perceptible
 final class Paged<Item: Identifiable & Sendable> {
     private(set) var items: [Item] = []
     private(set) var isLoading = false
     private(set) var error: AweError?
     private(set) var hasLoaded = false
-    @ObservationIgnored private(set) var cursor: String?
+    @PerceptionIgnored private(set) var cursor: String?
     private(set) var hasMore = true
-    @ObservationIgnored let fetch: (String?) async throws -> Page<Item>
+    @PerceptionIgnored let fetch: (String?) async throws -> Page<Item>
 
     /// items：手上已经有的，先放上，往下划再接着拉
     init(_ items: [Item] = [], fetch: @escaping (String?) async throws -> Page<Item>) {
@@ -61,7 +63,7 @@ final class Paged<Item: Identifiable & Sendable> {
         guard let p = try? await fetch(nil), !p.items.isEmpty else { return }
         var seen = Set<Item.ID>()
         let fresh = p.items.filter { seen.insert($0.id).inserted }
-        withAnimation(.smooth(duration: 0.3)) { items = fresh }
+        withAnimation(.smooth16(duration: 0.3)) { items = fresh }
         cursor = p.next
         hasMore = p.next != nil
         error = nil
@@ -113,7 +115,8 @@ struct PostGrid: View {
     @State private var opened: FeedModel?
     @Environment(Router.self) private var router
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group {
             if style == .covers { covers } else {
                 CardWall(posts: list.items, shelf: shelf, zoom: zoom, open: open) { await list.loadMore() }
@@ -136,12 +139,14 @@ struct PostGrid: View {
 
     private var covers: some View {
         ScrollViewReader { proxy in
+            WithPerceptionTracking {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 118, maximum: 220), spacing: 1)], spacing: 1) {
                 ForEach(Array(list.items.enumerated()), id: \.element.id) { i, post in cover(i, post) }
             }
-            .onChange(of: watchedID, initial: true) { resume?.watched = watchedID }
+            .change16(of: watchedID, initial: true) { resume?.watched = watchedID }
             // 这个 reader 在外面那层 ScrollView 里，scrollTo 滚的就是整页
-            .onAppear { resume?.scroll = { id in withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(id, anchor: .center) } } }
+            .onAppear { resume?.scroll = { id in withAnimation(.smooth16(duration: 0.35)) { proxy.scrollTo(id, anchor: .center) } } }
+            }
         }
     }
 
@@ -157,7 +162,7 @@ struct PostGrid: View {
                         .padding(.horizontal, 7).padding(.vertical, 6)
                 }
                 .overlay { if watched { WatchedMark() } }
-                .contentShape(.rect)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .id(post.id)
@@ -169,11 +174,11 @@ struct PostGrid: View {
     @ViewBuilder private var state: some View {
         if let e = list.error {
             if case .needsLogin = e {
-                ContentUnavailableView { Label("登录后查看", systemImage: "person.crop.circle") } actions: {
+                Empty16 { Label("登录后查看", systemImage: "person.crop.circle") } actions: {
                     Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
                 }
             } else {
-                ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e.localizedDescription) } actions: {
+                Empty16 { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e.localizedDescription) } actions: {
                     Button("重试") { Task { await list.retry() } }.buttonStyle(.bordered)
                 }
             }
@@ -185,15 +190,16 @@ struct PostGrid: View {
 
 /// 封面网格和外面那页之间传「刚刚看过哪条」和滚过去的能力
 @MainActor
-@Observable
+@Perceptible
 final class GridResume {
     var watched: String?
-    @ObservationIgnored var scroll: (String) -> Void = { _ in }
+    @PerceptionIgnored var scroll: (String) -> Void = { _ in }
 }
 
 /// 盖在刚刚看过那条封面上的标记
 private struct WatchedMark: View {
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             Color.black.opacity(0.45)
             VStack(spacing: 5) {
@@ -220,6 +226,6 @@ extension View {
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .animation(.smooth(duration: 0.25), value: resume.watched)
+        .animation(.smooth16(duration: 0.25), value: resume.watched)
     }
 }

@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -12,7 +13,8 @@ struct SearchHome: View {
     @State private var width: CGFloat = 0
     @Environment(Router.self) private var router
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group {
             if width >= 800 {
                 HStack(alignment: .top, spacing: 20) {
@@ -53,7 +55,8 @@ struct SearchHome: View {
 private struct NotesHeader: View {
     let list: Paged<Post>
     @State private var isSpinning = false
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack {
             Text("猜你想看").font(.subheadline).foregroundStyle(.secondary)
             Spacer()
@@ -68,11 +71,11 @@ private struct NotesHeader: View {
                 }
             } label: {
                 Image(systemName: "arrow.clockwise").font(.subheadline).foregroundStyle(.secondary)
-                    .symbolEffect(.pulse, isActive: isSpinning)
-                    .frame(width: 44, height: 40, alignment: .trailing).contentShape(.rect)
+
+                    .frame(width: 44, height: 40, alignment: .trailing).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .sensoryFeedback(.impact(weight: .light), trigger: isSpinning) { _, on in on }
+            .feedback16(.impact(weight: .light), trigger: isSpinning) { _, on in on }
             .accessibilityLabel("刷新猜你想看")
         }
     }
@@ -83,7 +86,8 @@ private struct NotesHeader: View {
 private struct WordGrid<Item: Identifiable, Cell: View>: View {
     let items: [Item]
     @ViewBuilder let cell: (Item) -> Cell
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .leading), count: 2), alignment: .leading, spacing: 0) {
             ForEach(items) { cell($0) }
         }
@@ -95,10 +99,11 @@ private struct WordButton: View {
     let word: String
     var isHot = false
     let search: (String) -> Void
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button { search(word) } label: {
             Text(word).font(.callout).lineLimit(1).foregroundStyle(isHot ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.primary))
-                .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading).contentShape(.rect)
+                .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -110,29 +115,30 @@ private struct HistoryWords: View {
     @State private var showsAll = false
     private struct Word: Identifiable { let id: String }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let words = SearchHistory.shared.words
         if !words.isEmpty {
             HStack {
                 Text("历史记录").font(.subheadline).foregroundStyle(.secondary)
                 Spacer()
-                Button("清空历史记录", systemImage: "trash") { asks = true }
+                icon16("清空历史记录", systemImage: "trash") { asks = true }
                     .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(.secondary).buttonStyle(.plain)
-                    .frame(width: 44, height: 40, alignment: .trailing).contentShape(.rect)
+                    .frame(width: 44, height: 40, alignment: .trailing).contentShape(Rectangle())
                     .confirmationDialog("清空历史记录？", isPresented: $asks, titleVisibility: .visible) {
-                        Button("清空", role: .destructive) { withAnimation(.smooth(duration: 0.3)) { SearchHistory.shared.clear() } }
+                        Button("清空", role: .destructive) { withAnimation(.smooth16(duration: 0.3)) { SearchHistory.shared.clear() } }
                     }
             }
             WordGrid(items: words.prefix(showsAll ? 20 : 4).map(Word.init)) { w in
                 WordButton(word: w.id, search: search)
                     .contextMenu {
-                        Button("删除", systemImage: "trash", role: .destructive) { withAnimation(.smooth(duration: 0.3)) { SearchHistory.shared.remove(w.id) } }
+                        icon16("删除", systemImage: "trash", role: .destructive) { withAnimation(.smooth16(duration: 0.3)) { SearchHistory.shared.remove(w.id) } }
                     }
             }
             if words.count > 4 {
-                Button(showsAll ? "收起" : "展开更多") { withAnimation(.smooth(duration: 0.3)) { showsAll.toggle() } }
+                Button(showsAll ? "收起" : "展开更多") { withAnimation(.smooth16(duration: 0.3)) { showsAll.toggle() } }
                     .font(.footnote).foregroundStyle(.secondary).buttonStyle(.plain)
-                    .frame(maxWidth: .infinity, minHeight: 32).contentShape(.rect).padding(.bottom, 6)
+                    .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle()).padding(.bottom, 6)
             }
             Divider().padding(.bottom, 10)
         }
@@ -147,17 +153,18 @@ private struct GuessWords: View {
     @State private var start = 0
     @State private var isLoading = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !all.isEmpty {
                 HStack {
                     Text("猜你想搜").font(.subheadline).foregroundStyle(.secondary)
                     Spacer()
                     Button { Task { await next() } } label: {
-                        Label { Text("换一换") } icon: { Image(systemName: "arrow.clockwise").symbolEffect(.bounce, value: start) }
+                        Label { Text("换一换") } icon: { Image(systemName: "arrow.clockwise") }
 
                             .font(.subheadline).foregroundStyle(.secondary)
-                            .frame(minWidth: 44, minHeight: 40).contentShape(.rect)
+                            .frame(minWidth: 44, minHeight: 40).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).disabled(isLoading)
                 }
@@ -166,17 +173,17 @@ private struct GuessWords: View {
                 Divider().padding(.bottom, 6)
             }
         }
-        .task { if all.isEmpty { let g = await client.guesses(); withAnimation(.smooth(duration: 0.3)) { all = g } } }
+        .task { if all.isEmpty { let g = await client.guesses(); withAnimation(.smooth16(duration: 0.3)) { all = g } } }
     }
 
     /// 手上的词够一屏就往后翻，不够再要一批
     private func next() async {
-        if start + count * 2 <= all.count { withAnimation(.smooth(duration: 0.25)) { start += count }; return }
+        if start + count * 2 <= all.count { withAnimation(.smooth16(duration: 0.25)) { start += count }; return }
         isLoading = true
         defer { isLoading = false }
         let more = await client.guesses()
         guard !more.isEmpty else { return }
-        withAnimation(.smooth(duration: 0.25)) { all = more; start = 0 }
+        withAnimation(.smooth16(duration: 0.25)) { all = more; start = 0 }
     }
 }
 
@@ -187,22 +194,23 @@ private struct HotBoards: View {
     @State private var topics: [HotBoard: [HotTopic]] = [:]
     @State private var hasFailed = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(alignment: .leading, spacing: 6) {
             ScrollView(.horizontal) {
                 HStack(spacing: 26) {
                     ForEach(HotBoard.allCases) { b in
-                        Button { withAnimation(.smooth(duration: 0.2)) { board = b } } label: {
+                        Button { withAnimation(.smooth16(duration: 0.2)) { board = b } } label: {
                             Text(b.rawValue).font(.callout.weight(b == board ? .semibold : .regular))
                                 .foregroundStyle(b == board ? .primary : .secondary)
-                                .frame(minHeight: 44).contentShape(.rect)
+                                .frame(minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(b == board ? .isSelected : [])
                     }
                 }
             }
-            .scrollIndicators(.hidden).scrollClipDisabled()
+            .scrollIndicators(.hidden)
             if let list = topics[board], !list.isEmpty {
                 LazyVStack(spacing: 6) {
                     ForEach(list) { t in Button { open(t) } label: { HotRow(topic: t) }.buttonStyle(.plain) }
@@ -226,7 +234,8 @@ private struct HotBoards: View {
 
 private struct HotRow: View {
     let topic: HotTopic
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 8) {
             badge.frame(width: 26)
             HStack(spacing: 5) {
@@ -238,8 +247,8 @@ private struct HotRow: View {
         }
         .padding(.leading, 7).padding(.trailing, 10)
         .frame(minHeight: 40)
-        .background(fill, in: .rect(cornerRadius: 10))
-        .contentShape(.rect)
+        .background(fill, in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
@@ -272,7 +281,8 @@ private struct HotRow: View {
 private struct HotLabel: View {
     let url: URL
     @State private var image: UIImage?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group {
             if let image { Image(uiImage: image).resizable().scaledToFit() } else { Color.clear.frame(width: 17) }
         }

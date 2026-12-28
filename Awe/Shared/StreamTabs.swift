@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -18,7 +19,7 @@ enum Stream: String, Codable, Hashable, CaseIterable {
 
 /// 频道从左到右怎么排、哪几个不要，设置里可以改
 @MainActor
-@Observable
+@Perceptible
 final class StreamOrder {
     static let shared = StreamOrder()
     var all: [Stream] { didSet { UserDefaults.standard.set(all.map(\.rawValue), forKey: "streams.order") } }
@@ -43,19 +44,20 @@ struct StreamTabs: View {
     @Environment(Router.self) private var router
     @State private var picksCity = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 16) {
             ForEach(StreamOrder.shared.shown, id: \.self) { s in
                 let isOn = router.stream == s
                 TextTab(title: s.title, isOn: isOn, mark: s == .nearby && isOn && Locator.shared.city != nil ? "chevron.down" : nil) {
-                    if s == .nearby, isOn { picksCity = true } else { withAnimation(.smooth(duration: 0.3)) { router.stream = s } }
+                    if s == .nearby, isOn { picksCity = true } else { withAnimation(.smooth16(duration: 0.3)) { router.stream = s } }
                 }
                 .background { if s == .nearby { Color.clear.sheet(isPresented: $picksCity) { CityPicker() } } }
             }
         }
         .fixedSize()
-        .animation(.smooth(duration: 0.2), value: router.stream)
-        .sensoryFeedback(.selection, trigger: router.stream)
+        .animation(.smooth16(duration: 0.2), value: router.stream)
+        .feedback16(.selection, trigger: router.stream)
     }
 }
 
@@ -69,7 +71,8 @@ struct StreamFlash: View {
     @State private var isShown = false
     @State private var picksCity = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             if isShown || isSwiping || persistent {
                 Button { if stream == .nearby { picksCity = true } } label: {
@@ -92,10 +95,10 @@ struct StreamFlash: View {
                 .transition(.blurReplace.combined(with: .offset(y: -8)))
             }
         }
-        .animation(.smooth(duration: 0.28), value: isShown || isSwiping)
-        .animation(.smooth(duration: 0.22), value: stream)
+        .animation(.smooth16(duration: 0.28), value: isShown || isSwiping)
+        .animation(.smooth16(duration: 0.22), value: stream)
         .background(Color.clear.sheet(isPresented: $picksCity) { CityPicker().preferredColorScheme(.dark) })
-        .sensoryFeedback(.selection, trigger: stream)
+        .feedback16(.selection, trigger: stream)
         .task(id: "\(stream)|\(isSwiping)|\(picksCity)|\(Locator.shared.city?.code ?? "")") {
             if persistent { return }
             guard started, !isSwiping else { started = true; isShown = isSwiping; return }
@@ -126,12 +129,13 @@ struct ChannelBar: View {
         return Array(all[start ..< start + 3])
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 16) {
             ForEach(expanded ? window : [router.stream], id: \.self) { s in
                 let on = router.stream == s
                 Button {
-                    if s == .nearby, on { picksCity = true } else { withAnimation(.smooth(duration: 0.3)) { router.stream = s } }
+                    if s == .nearby, on { picksCity = true } else { withAnimation(.smooth16(duration: 0.3)) { router.stream = s } }
                 } label: {
                     VStack(spacing: 3) {
                         HStack(spacing: 3) {
@@ -141,7 +145,7 @@ struct ChannelBar: View {
                         .foregroundStyle(on ? .white : .white.opacity(0.55))
                         Capsule().fill(.white).frame(width: 15, height: 2.5).opacity(on ? 1 : 0)
                     }
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .background { if s == .nearby { Color.clear.sheet(isPresented: $picksCity) { CityPicker().preferredColorScheme(.dark) } } }
@@ -150,17 +154,17 @@ struct ChannelBar: View {
         }
         .padding(.horizontal, 16).frame(height: 40)
         .aweMaterial(.regular.tint(.black.opacity(0.07)), in: .capsule)
-        .animation(.smooth(duration: 0.3), value: expanded)
-        .animation(.smooth(duration: 0.28), value: router.stream)
-        .sensoryFeedback(.selection, trigger: router.stream)
+        .animation(.smooth16(duration: 0.3), value: expanded)
+        .animation(.smooth16(duration: 0.28), value: router.stream)
+        .feedback16(.selection, trigger: router.stream)
         // 划动或切了频道就展开；停一秒收回一个
-        .onChange(of: isSwiping) { _, now in if now { show() } else { hideLater() } }
-        .onChange(of: router.stream) { show(); hideLater() }
+        .change16(of: isSwiping) { _, now in if now { show() } else { hideLater() } }
+        .change16(of: router.stream) { show(); hideLater() }
     }
 
     private func show() {
         collapse?.cancel()
-        if !expanded { withAnimation(.smooth(duration: 0.3)) { expanded = true } }
+        if !expanded { withAnimation(.smooth16(duration: 0.3)) { expanded = true } }
     }
 
     private func hideLater() {
@@ -168,7 +172,7 @@ struct ChannelBar: View {
         collapse = Task {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, !isSwiping else { return }
-            withAnimation(.smooth(duration: 0.3)) { expanded = false }
+            withAnimation(.smooth16(duration: 0.3)) { expanded = false }
         }
     }
 }

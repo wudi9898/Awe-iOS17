@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import CoreLocation
-import Observation
+import Perception
 
 /// 现在在哪个城市。只要城市名，坐标不存也不发出去；上次的城市记在本机，打开就有
 @MainActor
-@Observable
+@Perceptible
 final class Locator {
     static let shared = Locator()
     enum State { case idle, locating, denied, failed }
@@ -13,8 +13,8 @@ final class Locator {
     private(set) var city: City?
     private(set) var state: State = .idle
     /// 自己挑过城市就不再跟着定位变
-    @ObservationIgnored private var isChosen: Bool
-    @ObservationIgnored private var hasLocated = false
+    @PerceptionIgnored private var isChosen: Bool
+    @PerceptionIgnored private var hasLocated = false
     private static let key = "nearby.city", chosenKey = "nearby.chosen"
 
     private init() {

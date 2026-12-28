@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -22,7 +23,8 @@ struct ShareSheet: View {
     private var isDone: Bool { !steps.isEmpty && steps.values.allSatisfy { $0 == .sent } }
     @FocusState private var typing: Bool
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let people = Inbox.shared.conversations
         ScrollView {
             VStack(spacing: 22) {
@@ -39,7 +41,7 @@ struct ShareSheet: View {
                     if !last.isEmpty { again(last) }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 16) {
                         ForEach(people.prefix(40)) { c in
-                            Button { withAnimation(.snappy(duration: 0.22)) { problem = nil; if let i = index(c) { chosen.remove(at: i) } else { chosen.append(c) } } } label: { person(c) }.buttonStyle(.plain)
+                            Button { withAnimation(.snappy16(duration: 0.22)) { problem = nil; if let i = index(c) { chosen.remove(at: i) } else { chosen.append(c) } } } label: { person(c) }.buttonStyle(.plain)
                                 .accessibilityAddTraits(index(c) != nil ? .isSelected : [])
                         }
                     }
@@ -53,10 +55,10 @@ struct ShareSheet: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !chosen.isEmpty { bar.transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
-        .animation(.smooth(duration: 0.3), value: isSending)
-        .animation(.smooth(duration: 0.3), value: problem)
-        .sensoryFeedback(.success, trigger: isDone) { _, on in on }
-        .sensoryFeedback(.error, trigger: problem) { _, p in p != nil }
+        .animation(.smooth16(duration: 0.3), value: isSending)
+        .animation(.smooth16(duration: 0.3), value: problem)
+        .feedback16(.success, trigger: isDone) { _, on in on }
+        .feedback16(.error, trigger: problem) { _, p in p != nil }
         .onDisappear { isOpen = false }
         // 面板在侧栏下面，不用给它让地方
         .ignoresSafeArea(.container, edges: .horizontal)
@@ -135,13 +137,13 @@ struct ShareSheet: View {
                     if isOn, step != .sending, step != .waiting {
                         Image(systemName: step == .failed ? "exclamationmark.circle.fill" : "checkmark.circle.fill").font(.system(size: 20))
                             .symbolRenderingMode(.palette).foregroundStyle(step == .failed ? .white : .black, step == .failed ? Color.brand : .white)
-                            .contentTransition(.symbolEffect(.replace)).transition(.scale.combined(with: .opacity))
+                            .transition(.scale.combined(with: .opacity))
                     }
                 }
             Text(c.name).font(.caption).lineLimit(1).foregroundStyle(isOn ? .primary : .secondary)
         }
         .frame(maxWidth: .infinity)
-        .contentShape(.rect)
+        .contentShape(Rectangle())
     }
 
     private static func names(_ list: [Conversation]) -> String {
@@ -159,7 +161,7 @@ struct ShareSheet: View {
         guard !list.isEmpty, !isSending else { return }
         typing = false
         let note = note, post = post, router = router
-        withAnimation(.smooth(duration: 0.25)) {
+        withAnimation(.smooth16(duration: 0.25)) {
             problem = nil
             for c in list where index(c) == nil { chosen.append(c) }
             chosen = chosen.filter { c in list.contains { $0.id == c.id } || steps[c.id] == .sent }
@@ -172,7 +174,7 @@ struct ShareSheet: View {
                 try await Inbox.shared.share(post, to: list, note: note) { c, error in
                     left.removeAll { $0.id == c.id }
                     if let error { bad = error }
-                    withAnimation(.smooth(duration: 0.25)) {
+                    withAnimation(.smooth16(duration: 0.25)) {
                         steps[c.id] = error == nil ? .sent : .failed
                         if let next = left.first { steps[next.id] = .sending }
                     }
@@ -180,7 +182,7 @@ struct ShareSheet: View {
             } catch { bad = error as? AweError ?? .failed(error.localizedDescription) }
             if let bad {
                 if case .needsLogin = bad { withAnimation { steps = [:] }; router.showsLogin = true; return }
-                if isOpen { withAnimation(.smooth(duration: 0.25)) { problem = bad.localizedDescription } } else { router.say(bad.localizedDescription) }
+                if isOpen { withAnimation(.smooth16(duration: 0.25)) { problem = bad.localizedDescription } } else { router.say(bad.localizedDescription) }
             } else if isOpen {
                 try? await Task.sleep(for: .seconds(0.9))
                 dismiss()

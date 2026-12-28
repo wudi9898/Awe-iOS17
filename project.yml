@@ -2,8 +2,11 @@ name: Awe
 options:
   developmentLanguage: zh-Hans
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "16.0"
 packages:
+  swift-perception:
+    url: https://github.com/pointfreeco/swift-perception.git
+    exactVersion: 2.0.10
   AweCore:
     path: Packages/AweCore
 targets:
@@ -18,6 +21,8 @@ targets:
         buildPhase: resources
     dependencies:
       - package: AweCore
+      - package: swift-perception
+        product: Perception
     info:
       path: Awe/Info.plist
       properties:
@@ -45,7 +50,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.huami.awe
         PRODUCT_NAME: Awe
         MARKETING_VERSION: "1.1.1"
-        CURRENT_PROJECT_VERSION: "7"
+        CURRENT_PROJECT_VERSION: "8"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         DEVELOPMENT_TEAM: ""

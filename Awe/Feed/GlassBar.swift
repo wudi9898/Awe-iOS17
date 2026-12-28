@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -39,7 +40,8 @@ struct GlassBar: View {
     @State private var flips = false
     private var canFlip: Bool { post.live == nil && post.isGallery && model.pool.clock.pageCount > 1 }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let r = Reactions.of(post)
         ZStack {
             if let boost = model.pool.boost {
@@ -71,7 +73,7 @@ struct GlassBar: View {
                         Button { model.pool.rate = 1 } label: {
                             Text(model.pool.rate.speed).font(.footnote.weight(.semibold)).monospacedDigit()
                                 .padding(.horizontal, 9).frame(height: 26).background(.white.opacity(0.18), in: .capsule)
-                                .frame(height: 48).contentShape(.rect)
+                                .frame(height: 48).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).padding(.trailing, -8)
                         .transition(.scale.combined(with: .opacity))
@@ -82,8 +84,8 @@ struct GlassBar: View {
                             Image(systemName: r.isLiked ? "heart.fill" : "heart")
                                 .font(.system(size: 22, weight: .medium))
                                 .foregroundStyle(r.isLiked ? Color.brand : .white)
-                                .contentTransition(.symbolEffect(.replace))
-                                .symbolEffect(.bounce, options: .speed(1.6), value: r.pokes)
+
+
                                 .frame(width: 48, height: 48)
                                 .contentShape(.circle)
                         }
@@ -108,12 +110,12 @@ struct GlassBar: View {
         .onTapGesture { if clean == nil { open() } }
         .highPriorityGesture(drag, including: clean?.isZoomed == true ? .subviews : .all)
         .aweMaterial(hasGlass ? .regular : .identity, in: .capsule)
-        .animation(.smooth(duration: 0.28), value: post.id)
-        .animation(.smooth(duration: 0.2), value: scrub == nil)
-        .animation(.smooth(duration: 0.2), value: flips)
-        .animation(.bouncy(duration: 0.34, extraBounce: 0.12), value: model.pool.boost == nil)
-        .animation(.smooth(duration: 0.2), value: model.pool.rate)
-        .sensoryFeedback(.selection, trigger: scrub == nil)
+        .animation(.smooth16(duration: 0.28), value: post.id)
+        .animation(.smooth16(duration: 0.2), value: scrub == nil)
+        .animation(.smooth16(duration: 0.2), value: flips)
+        .animation(.bouncy16(duration: 0.34, extraBounce: 0.12), value: model.pool.boost == nil)
+        .animation(.smooth16(duration: 0.2), value: model.pool.rate)
+        .feedback16(.selection, trigger: scrub == nil)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "打开详情", open)
     }
@@ -121,20 +123,20 @@ struct GlassBar: View {
     @ViewBuilder private func cleanKeys(_ clean: Clean) -> some View {
         let pool = model.pool
         if clean.isZoomed {
-            Button(action: clean.restore) { Text("还原").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect) }.buttonStyle(.plain)
+            Button(action: clean.restore) { Text("还原").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle()) }.buttonStyle(.plain)
         } else {
             HStack(spacing: 0) {
-                Button("退出清屏", systemImage: "xmark", action: clean.exit).buttonStyle(CleanKey())
+                icon16("退出清屏", systemImage: "xmark", action: clean.exit).buttonStyle(CleanKey())
                 if canFlip { PageCount(clock: pool.clock).frame(maxWidth: .infinity).padding(.trailing, 14) }
                 if canScrub {
                     PlayedTime(clock: pool.clock).frame(maxWidth: .infinity)
-                    Button(pool.clock.isPaused ? "播放" : "暂停", systemImage: pool.clock.isPaused ? "play.fill" : "pause.fill") { pool.togglePause() }.buttonStyle(CleanKey())
+                    icon16(pool.clock.isPaused ? "播放" : "暂停", systemImage: pool.clock.isPaused ? "play.fill" : "pause.fill") { pool.togglePause() }.buttonStyle(CleanKey())
                     Menu {
                         Picker("倍速", selection: Binding(get: { pool.rate }, set: { pool.rate = $0 })) {
                             ForEach(Set([0.5, 0.75, 1, 1.25, 1.5, 2, 3, pool.rate] as [Float]).sorted(), id: \.self) { Text($0 == 1 ? "正常" : $0.speed).tag($0) }
                         }
                     } label: {
-                        Text(pool.rate.speed).font(.footnote.weight(.semibold)).monospacedDigit().frame(width: 46, height: 44).contentShape(.rect)
+                        Text(pool.rate.speed).font(.footnote.weight(.semibold)).monospacedDigit().frame(width: 46, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).padding(.trailing, 4).accessibilityLabel("倍速")
                 }
@@ -175,8 +177,8 @@ struct GlassBar: View {
 /// 清屏那条里的一颗
 private struct CleanKey: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.labelStyle(.iconOnly).font(.system(size: 15, weight: .semibold)).contentTransition(.symbolEffect(.replace))
-            .opacity(configuration.isPressed ? 0.5 : 1).frame(width: 44, height: 44).contentShape(.rect)
+        configuration.label.labelStyle(.iconOnly).font(.system(size: 15, weight: .semibold))
+            .opacity(configuration.isPressed ? 0.5 : 1).frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }
 
@@ -185,13 +187,14 @@ struct PostMeta: View {
     let post: Post
     var declares = false
     @State private var place: String?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Text(parts.joined(separator: " · "))
             .contentTransition(.opacity)
             .task(id: post.id) {
                 guard post.live == nil, Places.known(post) == nil else { return }
                 let found = await Places.find(post)
-                if !Task.isCancelled { withAnimation(.smooth(duration: 0.25)) { place = found } }
+                if !Task.isCancelled { withAnimation(.smooth16(duration: 0.25)) { place = found } }
             }
     }
 
@@ -205,7 +208,8 @@ struct PostMeta: View {
 private struct BarFill: View {
     let clock: PlaybackClock
     let scrub: Double?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let total = max(clock.duration, 0.1), t = min(scrub ?? clock.time, total)
         Rectangle()
             .fill(.white.opacity(scrub == nil ? 0.16 : 0.3))
@@ -218,7 +222,8 @@ private struct BarFill: View {
 /// 已播 / 总时长。只有它自己跟着走字刷新
 private struct PlayedTime: View {
     let clock: PlaybackClock
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let total = clock.duration
         if total > 0 {
             HStack(spacing: 0) {
@@ -236,7 +241,8 @@ private struct ScrubTime: View {
     let clock: PlaybackClock
     /// 空着就跟着播放走
     let time: Double?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 0) {
             Text((time ?? clock.time).clock).fontWeight(.semibold)
             Text("/" + clock.duration.clock).foregroundStyle(.white.opacity(0.6))
@@ -251,7 +257,8 @@ private struct ScrubTime: View {
 struct OverlayText: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         RichText(text, size: 20)
             .font(.callout)
             .lineSpacing(3)
@@ -272,7 +279,8 @@ struct CaptionText: View {
     @State private var shown: CGRect = .zero
     @State private var whole: CGFloat = 0
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         OverlayText(post.words)
             .lineLimit(isOpen ? 14 : post.isGallery ? 2 : 4)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("watch")) } action: { shown = $0; update() }
@@ -281,7 +289,7 @@ struct CaptionText: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { whole = $0; update() }
             }
             .allowsHitTesting(false)
-            .onChange(of: isOpen) { update() }
+            .change16(of: isOpen) { update() }
             .onDisappear { hit = .zero }
     }
 

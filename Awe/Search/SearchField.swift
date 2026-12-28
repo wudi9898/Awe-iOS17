@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified for iOS 17, 2026-12-28
 import SwiftUI
@@ -9,18 +10,19 @@ struct SearchField: View {
     @FocusState.Binding var isFocused: Bool
     let submit: () -> Void
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField(hint, text: $text).focused($isFocused).submitLabel(.search).onSubmit(submit)
                 .autocorrectionDisabled().textInputAutocapitalization(.never)
             if !text.isEmpty {
-                Button("清除", systemImage: "xmark.circle.fill") { text = ""; isFocused = true }
+                icon16("清除", systemImage: "xmark.circle.fill") { text = ""; isFocused = true }
                     .labelStyle(.iconOnly).foregroundStyle(.tertiary).buttonStyle(.plain)
-                    .frame(width: 28, height: 44).contentShape(.rect)
+                    .frame(width: 28, height: 44).contentShape(Rectangle())
             }
             Divider().frame(height: 16)
-            Button("搜索", action: submit).fontWeight(.medium).buttonStyle(.plain).frame(minHeight: 44).contentShape(.rect)
+            Button("搜索", action: submit).fontWeight(.medium).buttonStyle(.plain).frame(minHeight: 44).contentShape(Rectangle())
         }
         .font(.callout)
         .padding(.leading, 14).padding(.trailing, 16)

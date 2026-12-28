@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import CoreImage
@@ -96,7 +97,7 @@ final class FeedCell: UICollectionViewCell {
             self.pauseMark.alpha = on ? 1 : 0
             self.pauseMark.transform = on ? .identity : CGAffineTransform(scaleX: 1.3, y: 1.3)
         }
-        animated ? UIView.animate(springDuration: 0.25, bounce: 0.2, animations: change) : change()
+        animated ? UIView.animate16(springDuration: 0.25, bounce: 0.2, animations: change) : change()
     }
 
     override func layoutSubviews() {
@@ -190,7 +191,7 @@ final class FeedCell: UICollectionViewCell {
             // 清屏里、没放大时往里捏一下 → 退出清屏（和左下角 ✕ 一样）
             if stays, from.scale <= 1.01, g.state == .ended, g.scale < 0.82 {
                 scale = 1; shift = .zero
-                UIView.animate(springDuration: 0.4, bounce: 0.1, options: [.allowUserInteraction, .beginFromCurrentState]) { self.zoomer.transform = .identity }
+                UIView.animate16(springDuration: 0.4, bounce: 0.1, options: [.allowUserInteraction, .beginFromCurrentState]) { self.zoomer.transform = .identity }
                 drag.isEnabled = false
                 Self.land.impactOccurred()
                 onExitClean?()
@@ -229,7 +230,7 @@ final class FeedCell: UICollectionViewCell {
             return b - a <= size ? -(a + b) / 2 : min(max(s, size / 2 - b), -size / 2 - a)
         }
         shift = CGPoint(x: settle(shift.x, r.minX, r.maxX, bounds.width), y: settle(shift.y, r.minY, r.maxY, bounds.height))
-        UIView.animate(springDuration: 0.35, bounce: 0.05, options: [.allowUserInteraction, .beginFromCurrentState]) {
+        UIView.animate16(springDuration: 0.35, bounce: 0.05, options: [.allowUserInteraction, .beginFromCurrentState]) {
             self.zoomer.transform = CGAffineTransform(translationX: self.shift.x, y: self.shift.y).scaledBy(x: self.scale, y: self.scale)
         }
     }
@@ -242,7 +243,7 @@ final class FeedCell: UICollectionViewCell {
         drag.isEnabled = false
         guard animated else { zoomer.transform = .identity; return }
         // 弹回来稍微过一点再停。第一次回到原大小在 0.22 秒，震动落在那一下
-        UIView.animate(springDuration: 0.42, bounce: 0.3, options: [.allowUserInteraction, .beginFromCurrentState]) { self.zoomer.transform = .identity }
+        UIView.animate16(springDuration: 0.42, bounce: 0.3, options: [.allowUserInteraction, .beginFromCurrentState]) { self.zoomer.transform = .identity }
         if moves {
             let w = DispatchWorkItem { Self.land.impactOccurred() }
             landing = w

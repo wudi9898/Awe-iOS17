@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
@@ -6,10 +7,12 @@ struct FortuneLaunch<Content: View>: View {
     @State private var showing = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             if showing {
                 GeometryReader { geo in
+                    WithPerceptionTracking {
                     let w = geo.size.width, h = geo.size.height
                     let scale = min(max(w / 1440, h / 2560), w / 1140, h / 1490)
                     ZStack {
@@ -31,6 +34,7 @@ struct FortuneLaunch<Content: View>: View {
                     .accessibilityHint("轻点跳过")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { finish() }
+                    }
                 }
                 .ignoresSafeArea().statusBarHidden().zIndex(1)
                 .transition(.opacity)

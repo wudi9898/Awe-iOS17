@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
@@ -9,7 +10,8 @@ struct TextTab: View {
     /// 字后面的小图标
     var mark: String?
     let action: () -> Void
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button(action: action) {
             HStack(spacing: 3) {
                 Text(title).font(font)
@@ -17,7 +19,7 @@ struct TextTab: View {
             }
             .foregroundStyle(isOn ? .primary : .tertiary)
             .frame(minHeight: 44)
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])

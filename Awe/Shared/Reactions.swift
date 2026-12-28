@@ -1,16 +1,17 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
 
 /// 一条作品在界面上的互动状态。点下去马上变，接口没成功再退回去。
 @MainActor
-@Observable
+@Perceptible
 final class Reaction {
     var isLiked: Bool
     var likes: Int
     /// 戳了几下，图标跟着跳
     private(set) var pokes = 0
-    @ObservationIgnored private var lastPoke = Date.distantPast
+    @PerceptionIgnored private var lastPoke = Date.distantPast
     var isCollected: Bool
     var collects: Int
     var comments: Int
@@ -70,9 +71,9 @@ final class Reaction {
         }
     }
 
-    @ObservationIgnored private let liking = LastWins()
-    @ObservationIgnored private let collecting = LastWins()
-    @ObservationIgnored private let following = LastWins()
+    @PerceptionIgnored private let liking = LastWins()
+    @PerceptionIgnored private let collecting = LastWins()
+    @PerceptionIgnored private let following = LastWins()
 }
 
 /// 界面点了马上变，发给抖音的只有停手以后的结果，来回点又点回原样就不发。

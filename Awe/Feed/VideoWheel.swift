@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -40,7 +41,8 @@ struct RadialWheel: View {
     let petals: [WheelPetal]
     let selected: Int?
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             Circle().fill(.white.opacity(0.25)).frame(width: 10, height: 10).position(center)
             ForEach(petals.indices, id: \.self) { i in
@@ -67,7 +69,7 @@ struct RadialWheel: View {
                 .shadow(color: .black.opacity(0.5), radius: 2)
         }
         .scaleEffect(picked ? 1.14 : 1)
-        .animation(.snappy(duration: 0.16), value: picked)
+        .animation(.snappy16(duration: 0.16), value: picked)
     }
 }
 
@@ -80,9 +82,10 @@ struct QualityPicker: View {
     let pick: (Quality) -> Void
     let dismiss: () -> Void
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
-            Color.clear.contentShape(.rect).onTapGesture(perform: dismiss)
+            Color.clear.contentShape(Rectangle()).onTapGesture(perform: dismiss)
             Group {
                 HStack(spacing: 8) {
                     ForEach(levels, id: \.self) { q in

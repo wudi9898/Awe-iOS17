@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -8,11 +9,12 @@ struct MessagesScreen: View {
     @Environment(AweClient.self) private var client
     @Environment(Router.self) private var router
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let inbox = Inbox.shared
         Group {
             if client.session == .guest {
-                ContentUnavailableView { Label("未登录", systemImage: "bubble.left.and.bubble.right") } actions: {
+                Empty16 { Label("未登录", systemImage: "bubble.left.and.bubble.right") } actions: {
                     Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
                 }
             } else {
@@ -55,10 +57,10 @@ struct MessagesScreen: View {
 
     @ViewBuilder private var state: some View {
         if let e = Inbox.shared.error {
-            ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
+            Empty16 { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
                 Button("重试") { Task { await reload(0) } }.buttonStyle(.bordered)
             }
-        } else if Inbox.shared.hasLoaded { ContentUnavailableView("暂无私信", systemImage: "bubble") } else { ProgressView() }
+        } else if Inbox.shared.hasLoaded { Empty16("暂无私信", systemImage: "bubble") } else { ProgressView() }
     }
 
     private func entry(_ title: String, _ symbol: String, _ count: Int, _ open: @escaping () -> Void) -> some View {
@@ -70,7 +72,7 @@ struct MessagesScreen: View {
                 UnreadDot(count: count)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
@@ -81,12 +83,13 @@ struct MessagesScreen: View {
 
 /// 陌生人发来的，回复之后会进到普通会话里
 struct StrangersScreen: View {
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         List(Inbox.shared.strangers) { ConversationRow(conversation: $0) }
             .listStyle(.plain)
             .navigationTitle("陌生人消息")
             .navigationBarTitleDisplayMode(.inline)
-            .overlay { if Inbox.shared.strangers.isEmpty { ContentUnavailableView("暂无消息", systemImage: "bubble") } }
+            .overlay { if Inbox.shared.strangers.isEmpty { Empty16("暂无消息", systemImage: "bubble") } }
             .refreshable { await Inbox.shared.refreshStrangers() }
     }
 }
@@ -95,7 +98,8 @@ struct StrangersScreen: View {
 struct StreakBadge: View {
     let streak: Streak
     @State private var image: UIImage?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 3) {
             Group {
                 if let image = image ?? streak.icon.flatMap({ ImageStore.shared.cached($0, pixels: 121) }) { Image(uiImage: image).resizable().scaledToFit() }
@@ -114,7 +118,8 @@ struct StreakBadge: View {
 private struct UnreadDot: View {
     let count: Int
     var isQuiet = false
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         if count > 0 {
             if isQuiet { Circle().fill(.secondary).frame(width: 8, height: 8) } else {
                 Text(count > 99 ? "99+" : "\(count)")
@@ -134,7 +139,8 @@ private struct ConversationRow: View {
     @Environment(Router.self) private var router
     @State private var asksDelete = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let c = conversation
         Button { router.open(.chat(c)) } label: {
             HStack(spacing: 12) {
@@ -154,7 +160,7 @@ private struct ConversationRow: View {
                     }
                 }
             }
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
@@ -162,13 +168,13 @@ private struct ConversationRow: View {
         .listRowBackground(pinnedBackground)
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if !c.isStranger {
-                Button(c.isPinned ? "取消置顶" : "置顶", systemImage: c.isPinned ? "pin.slash" : "pin") { act { try await Inbox.shared.setPinned(c, !c.isPinned) } }.tint(.gray)
+                icon16(c.isPinned ? "取消置顶" : "置顶", systemImage: c.isPinned ? "pin.slash" : "pin") { act { try await Inbox.shared.setPinned(c, !c.isPinned) } }.tint(.gray)
             }
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("删除", systemImage: "trash") { asksDelete = true }.tint(.red)
+            icon16("删除", systemImage: "trash") { asksDelete = true }.tint(.red)
             if !c.isStranger {
-                Button(c.isMuted ? "取消免打扰" : "免打扰", systemImage: c.isMuted ? "bell" : "bell.slash") { act { try await Inbox.shared.setMuted(c, !c.isMuted) } }.tint(.gray)
+                icon16(c.isMuted ? "取消免打扰" : "免打扰", systemImage: c.isMuted ? "bell" : "bell.slash") { act { try await Inbox.shared.setMuted(c, !c.isMuted) } }.tint(.gray)
             }
         }
         .confirmationDialog("删除会话？", isPresented: $asksDelete, titleVisibility: .visible) {

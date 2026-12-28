@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -9,7 +10,8 @@ struct DanmakuSwitch: View {
     let write: () -> Void
     @State private var showsOptions = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let isOn = DanmakuSettings.shared.isOn
         Button { showsOptions = true } label: {
             Text("弹").font(.system(size: 11, weight: .medium))
@@ -19,19 +21,19 @@ struct DanmakuSwitch: View {
                 .foregroundStyle(.white.opacity(isOn ? 0.6 : 0.4))
                 .shadow(color: .black.opacity(0.3), radius: 1.5)
                 // 看着小，点的范围照样够
-                .frame(width: 44, height: 44, alignment: .leading).contentShape(.rect)
+                .frame(width: 44, height: 44, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.smooth(duration: 0.2), value: isOn)
+        .animation(.smooth16(duration: 0.2), value: isOn)
         .popover(isPresented: $showsOptions) { options }
         .accessibilityLabel("弹幕")
         .accessibilityValue(isOn ? "开" : "关")
     }
 
     private var options: some View {
-        @Bindable var settings = DanmakuSettings.shared
+        @Perception.Bindable var settings = DanmakuSettings.shared
         return VStack(spacing: 14) {
-            Toggle("弹幕", isOn: $settings.isOn.animation(.smooth(duration: 0.25))).tint(.green).fontWeight(.semibold)
+            Toggle("弹幕", isOn: $settings.isOn.animation(.smooth16(duration: 0.25))).tint(.green).fontWeight(.semibold)
             if settings.isOn { DanmakuOptions() }
             Button { showsOptions = false; write() } label: {
                 Label("发弹幕", systemImage: "square.and.pencil").font(.subheadline.weight(.medium))
@@ -42,16 +44,17 @@ struct DanmakuSwitch: View {
         .font(.subheadline)
         .padding(18)
         .frame(width: 290)
-        .sensoryFeedback(.selection, trigger: settings.isOn)
-        .presentationCompactAdaptation(.popover)
+        .feedback16(.selection, trigger: settings.isOn)
+
         .preferredColorScheme(.dark)
     }
 }
 
 /// 密度、字号、不透明度、位置、颜色。按钮里和设置页里是同一份
 struct DanmakuOptions: View {
-    var body: some View {
-        @Bindable var s = DanmakuSettings.shared
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
+        @Perception.Bindable var s = DanmakuSettings.shared
         LabeledContent("行数") { LaneStepper(lanes: $s.lanes) }
         LabeledContent("字号") { Slider(value: $s.fontSize, in: DanmakuSettings.fontSizes, step: 1).frame(maxWidth: 170) }
         LabeledContent("不透明度") { Slider(value: $s.opacity, in: DanmakuSettings.opacities).frame(maxWidth: 170) }
@@ -66,19 +69,20 @@ struct DanmakuOptions: View {
 private struct LaneStepper: View {
     @Binding var lanes: Int
     private let range = DanmakuSettings.laneRange
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 0) {
             key("minus") { lanes = max(lanes - 1, range.lowerBound) }.disabled(lanes <= range.lowerBound)
             Text("\(lanes)").font(.subheadline.weight(.semibold)).monospacedDigit().frame(minWidth: 32)
             key("plus") { lanes = min(lanes + 1, range.upperBound) }.disabled(lanes >= range.upperBound)
         }
         .background(.primary.opacity(0.08), in: .capsule)
-        .sensoryFeedback(.selection, trigger: lanes)
+        .feedback16(.selection, trigger: lanes)
     }
 
     private func key(_ symbol: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
-            Image(systemName: symbol).font(.system(size: 13, weight: .bold)).frame(width: 42, height: 32).contentShape(.rect)
+            Image(systemName: symbol).font(.system(size: 13, weight: .bold)).frame(width: 42, height: 32).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -87,7 +91,8 @@ private struct LaneStepper: View {
 /// 取色器选任意颜色，旁边两个特殊项：随机（一条一色）、彩虹（渐变）
 private struct DanmakuColors: View {
     let settings: DanmakuSettings
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 14) {
             ColorPicker(selection: picked, supportsOpacity: false) { Text("弹幕颜色") }
                 .labelsHidden()
@@ -100,7 +105,7 @@ private struct DanmakuColors: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: 190)
-        .sensoryFeedback(.selection, trigger: settings.colorMode)
+        .feedback16(.selection, trigger: settings.colorMode)
     }
 
     /// 取色器映射到 solidColor，选了就切到单色
@@ -140,21 +145,22 @@ struct DanmakuBar: View {
 
     private var words: String { draft.trimmed }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(spacing: 8) {
             HStack(alignment: .bottom, spacing: 0) {
                 EmoticonField(draft: draft, placeholder: placeholder, maxLines: 3, submit: submit)
                     .padding(.leading, 20).padding(.vertical, 16)
-                Button(showsEmoticons ? "键盘" : "表情", systemImage: showsEmoticons ? "keyboard" : "face.smiling") { toggle() }
+                icon16(showsEmoticons ? "键盘" : "表情", systemImage: showsEmoticons ? "keyboard" : "face.smiling") { toggle() }
                     .labelStyle(.iconOnly).font(.system(size: 20)).foregroundStyle(.white.opacity(0.7)).buttonStyle(.plain)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 46, height: 54).contentShape(.rect)
+
+                    .frame(width: 46, height: 54).contentShape(Rectangle())
                 Button(action: submit) {
                     Group { if isSending { ProgressView().tint(.black) } else { Image(systemName: "arrow.up").font(.system(size: 17, weight: .semibold)) } }
                         .foregroundStyle(.black)
                         .frame(width: 38, height: 38)
                         .background(.white.opacity(words.isEmpty ? 0.35 : 1), in: .circle)
-                        .frame(width: 50, height: 54).contentShape(.rect)
+                        .frame(width: 50, height: 54).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(words.isEmpty || isSending)
@@ -162,15 +168,15 @@ struct DanmakuBar: View {
             }
             .foregroundStyle(.white)
             .frame(minHeight: 54)
-            .aweMaterial(.regular, in: .rect(cornerRadius: 27))
+            .aweMaterial(.regular, in: RoundedRectangle(cornerRadius: 27))
             if showsEmoticons {
                 EmoticonGrid { draft.insert($0) } delete: { draft.deleteBackward() }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.smooth(duration: 0.28), value: showsEmoticons)
+        .animation(.smooth16(duration: 0.28), value: showsEmoticons)
         .onAppear { draft.focus() }
-        .onChange(of: draft.isFocused) { _, on in
+        .change16(of: draft.isFocused) { _, on in
             if on { showsEmoticons = false } else if !showsEmoticons, !isSending { close() }
         }
     }

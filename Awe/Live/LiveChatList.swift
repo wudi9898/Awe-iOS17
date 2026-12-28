@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -16,9 +17,11 @@ struct LiveChatList: View {
         return chat.messages.count - 1 - i
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(alignment: .leading, spacing: 5) {
             ScrollViewReader { reader in
+                WithPerceptionTracking {
             ScrollView {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(held ?? chat.messages) { m in
@@ -31,12 +34,13 @@ struct LiveChatList: View {
                     if y < viewport + 24 { held = nil } else if isTouching && held == nil { held = chat.messages }
                 }
                 Color.clear.frame(height: 1).id("chatEnd17")
+                }
             }
             .scrollIndicators(.hidden)
-            .defaultScrollAnchor(.bottom)
+
             .coordinateSpace(name: "liveChat17")
-            .scrollBounceBehavior(.basedOnSize)
-            .onChange(of: chat.messages.last, initial: true) { if held == nil, !isTouching { reader.scrollTo("chatEnd17", anchor: .bottom) } }
+
+            .change16(of: chat.messages.last, initial: true) { if held == nil, !isTouching { reader.scrollTo("chatEnd17", anchor: .bottom) } }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0; if held == nil { reader.scrollTo("chatEnd17", anchor: .bottom) } }
             .simultaneousGesture(DragGesture().onChanged { _ in isTouching = true }.onEnded { _ in isTouching = false })
             .mask {
@@ -47,14 +51,14 @@ struct LiveChatList: View {
             }
             .overlay(alignment: .bottomLeading) {
                 if missed > 0 {
-                    Button("\(missed) 条新消息", systemImage: "chevron.down") { held = nil; withAnimation(.smooth(duration: 0.3)) { reader.scrollTo("chatEnd17", anchor: .bottom) } }
+                    icon16("\(missed) 条新消息", systemImage: "chevron.down") { held = nil; withAnimation(.smooth16(duration: 0.3)) { reader.scrollTo("chatEnd17", anchor: .bottom) } }
                         .font(.footnote.weight(.medium)).monospacedDigit().buttonStyle(.plain)
                         .padding(.horizontal, 14).frame(height: 34).contentShape(.capsule)
                         .aweMaterial(.regular, in: .capsule)
                         .transition(.opacity)
                 }
             }
-            .animation(.smooth(duration: 0.2), value: missed > 0)
+            .animation(.smooth16(duration: 0.2), value: missed > 0)
             }
             // 谁来了、谁点了赞，只留最新一条
             if let p = chat.passing {
@@ -63,8 +67,8 @@ struct LiveChatList: View {
             }
         }
         .foregroundStyle(.white)
-        .animation(.smooth(duration: 0.25), value: chat.messages.last)
-        .animation(.smooth(duration: 0.25), value: chat.passing?.id)
+        .animation(.smooth16(duration: 0.25), value: chat.messages.last)
+        .animation(.smooth16(duration: 0.25), value: chat.passing?.id)
     }
 }
 
@@ -74,7 +78,8 @@ private struct LiveLine: View {
     /// 抖音直播间里名字的浅蓝
     static let nameColor = Color(red: 0.6, green: 0.89, blue: 1)
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let m = message, name = Text(m.name.isEmpty ? "" : "\(m.name)  ").foregroundStyle(Self.nameColor)
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             ForEach(m.badges, id: \.self) { b in
@@ -88,7 +93,7 @@ private struct LiveLine: View {
                     let side: CGFloat = m.kind == .gift ? 22 : 40
                     LiveImage(url: u).frame(width: side, height: side).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
                 }
-                if m.count > 1 { Text("×\(m.count)").font(.subheadline.weight(.semibold).monospacedDigit()).contentTransition(.numericText()) }
+                if m.count > 1 { Text("×\(m.count)").font(.subheadline.weight(.semibold).monospacedDigit()).contentTransition(.identity) }
             case .notice: Text("\(name)\(m.text)").font(.footnote).lineLimit(2)
             }
         }
@@ -98,7 +103,7 @@ private struct LiveLine: View {
 
 private extension View {
     func bubble() -> some View {
-        padding(.horizontal, 10).padding(.vertical, 5).background(.black.opacity(0.36), in: .rect(cornerRadius: 14))
+        padding(.horizontal, 10).padding(.vertical, 5).background(.black.opacity(0.36), in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -106,7 +111,8 @@ private extension View {
 private struct LiveImage: View {
     let url: URL
     @State private var image: UIImage?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group { if let image = image ?? ImageStore.shared.cached(url, pixels: 120) { Image(uiImage: image).resizable().scaledToFit() } else { Color.clear } }
             .task(id: url) { image = await ImageStore.shared.image(url, pixels: 120) }
     }

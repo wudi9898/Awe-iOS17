@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -13,7 +14,8 @@ struct LiveGrid: View {
     @State private var isLoading = false
     @Namespace private var zoom
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 260), spacing: Shelf.gap)], spacing: Shelf.gap) {
                 ForEach(rooms) { r in
@@ -28,7 +30,7 @@ struct LiveGrid: View {
         .overlay {
             if rooms.isEmpty {
                 if let error {
-                    ContentUnavailableView { Label("无法加载直播", systemImage: "wifi.exclamationmark") } description: { Text(error) } actions: {
+                    Empty16 { Label("无法加载直播", systemImage: "wifi.exclamationmark") } description: { Text(error) } actions: {
                         Button("重试") { Task { await load(reset: true) } }.buttonStyle(.bordered)
                     }
                 } else { ProgressView().controlSize(.large) }

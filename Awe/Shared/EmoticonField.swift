@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -5,15 +6,15 @@ import UIKit
 
 /// 一份草稿和它的输入框。文字里的 [捂脸] 在框里显示成图，`text` 拿到的始终是代码
 @MainActor
-@Observable
+@Perceptible
 final class Draft {
     fileprivate(set) var text = ""
     fileprivate(set) var isFocused = false
     /// 光标前面正在打的「@谁」，不含 @
     fileprivate(set) var mention: String?
-    @ObservationIgnored fileprivate weak var view: EmoticonTextView?
+    @PerceptionIgnored fileprivate weak var view: EmoticonTextView?
     /// 输入框还没出现就要求弹键盘的，出现时补上
-    @ObservationIgnored fileprivate var wantsFocus = false
+    @PerceptionIgnored fileprivate var wantsFocus = false
 
     var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 

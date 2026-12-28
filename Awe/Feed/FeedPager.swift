@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AVFoundation
 import AweCore
@@ -283,7 +284,7 @@ final class FeedPagerController: UIViewController, UICollectionViewDelegate {
                 if slides { cell.layoutIfNeeded() }
             }
         }
-        slides ? UIView.animate(springDuration: 0.42, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: change) : change()
+        slides ? UIView.animate16(springDuration: 0.42, bounce: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: change) : change()
     }
 
     // MARK: 滚动

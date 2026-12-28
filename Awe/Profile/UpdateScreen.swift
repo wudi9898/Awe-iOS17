@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified for iOS 17, 2026-12-28
 import SwiftUI
@@ -8,7 +9,8 @@ struct UpdateRow: View {
     @State private var isChecking = false
     private let updater = Updater.shared
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button {
             guard !isChecking else { return }
             isChecking = true
@@ -25,7 +27,7 @@ struct UpdateRow: View {
                     if updater.hasNews { NewsDot() }
                 }
             }
-            .contentShape(.rect)
+            .contentShape(Rectangle())
         }
     }
 }
@@ -35,7 +37,8 @@ struct UpdateScreen: View {
     let release: Updater.Release
     @Environment(\.openURL) private var openURL
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text(release.version).font(.largeTitle.bold()).monospacedDigit()

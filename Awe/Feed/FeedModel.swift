@@ -1,10 +1,11 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
 
 /// 一条可以上下划的作品流：推荐、关注、某个人的作品、搜索结果都用它。
 @MainActor
-@Observable
+@Perceptible
 final class FeedModel: Hashable {
     nonisolated static func == (a: FeedModel, b: FeedModel) -> Bool { a === b }
     nonisolated func hash(into h: inout Hasher) { h.combine(ObjectIdentifier(self)) }
@@ -16,30 +17,30 @@ final class FeedModel: Hashable {
     private(set) var index = 0
     var current: Post? { posts.indices.contains(index) ? posts[index] : nil }
 
-    @ObservationIgnored let pool = PlayerPool()
-    @ObservationIgnored private let fetch: (String?) async throws -> ([Post], String?)
-    @ObservationIgnored private var cursor: String?
+    @PerceptionIgnored let pool = PlayerPool()
+    @PerceptionIgnored private let fetch: (String?) async throws -> ([Post], String?)
+    @PerceptionIgnored private var cursor: String?
     private(set) var hasMore = true
-    @ObservationIgnored private var loading = false
+    @PerceptionIgnored private var loading = false
     /// 换账号时加一，之前发出去的请求回来就不要了
-    @ObservationIgnored private var epoch = 0
+    @PerceptionIgnored private var epoch = 0
     /// 没看完的留到下次启动接着看
-    @ObservationIgnored private var resumes = false
+    @PerceptionIgnored private var resumes = false
     /// 界面要刷新列表时调用（重新拉取 / 插入 / 删除）
-    @ObservationIgnored var onChange: ((_ reset: Bool) -> Void)?
+    @PerceptionIgnored var onChange: ((_ reset: Bool) -> Void)?
 
     /// 宽屏上打开就带着正文和评论，看图文笔记用
-    @ObservationIgnored var opensDetail = false
+    @PerceptionIgnored var opensDetail = false
 
     /// 这条流叫什么，听的时候写在上面
-    @ObservationIgnored var name = "这一条"
+    @PerceptionIgnored var name = "这一条"
     /// 有看视频的页面放着它
-    @ObservationIgnored var isShown = false
+    @PerceptionIgnored var isShown = false
 
     /// 往前或往后翻一条
-    @ObservationIgnored var onStep: ((Int) -> Void)?
+    @PerceptionIgnored var onStep: ((Int) -> Void)?
     /// 把放大的画面还原
-    @ObservationIgnored var onUnzoom: (() -> Void)?
+    @PerceptionIgnored var onUnzoom: (() -> Void)?
 
     init(posts: [Post] = [], start: Int = 0, cursor: String? = nil, hasMore: Bool = true,
          fetch: @escaping (String?) async throws -> ([Post], String?)) {

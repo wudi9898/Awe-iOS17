@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -10,7 +11,8 @@ struct RemoteImage: View {
     var key = ""
     @State private var image: UIImage?
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Rectangle()
             .fill(Color(.tertiarySystemFill))
             .overlay {
@@ -33,7 +35,8 @@ struct RemoteImage: View {
 struct Avatar: View {
     let url: URL?
     var size: CGFloat = 36
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         RemoteImage(url: url, pixels: Int(size * 3))
             .frame(width: size, height: size)
             .clipShape(.circle)

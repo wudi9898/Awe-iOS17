@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified for iOS 17, 2026-12-28
 import SwiftUI

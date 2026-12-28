@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -11,12 +12,13 @@ struct MeScreen: View {
     @State private var lists: [Library: Paged<Post>] = [:]
     @State private var resume = GridResume()
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group {
             switch client.session {
             case .signedIn: content
             case .guest:
-                ContentUnavailableView {
+                Empty16 {
                     Label("未登录", systemImage: "person.crop.circle")
                 } actions: {
                     Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
@@ -27,11 +29,11 @@ struct MeScreen: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread)
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                icon16("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread)
             }
         }
-        .onChange(of: client.generation) { lists = [:] }
+        .change16(of: client.generation) { lists = [:] }
     }
 
     private var content: some View {
@@ -56,8 +58,8 @@ struct MeScreen: View {
 
     /// 放在页面里：Duo 外屏右边那一栏放不下几个按钮
     private var settings: some View {
-        Button("设置", systemImage: "gearshape") { router.open(.settings) }
-            .labelStyle(.iconOnly).fontWeight(.semibold).buttonStyle(.bordered).buttonBorderShape(.circle).foregroundStyle(.primary)
+        icon16("设置", systemImage: "gearshape") { router.open(.settings) }
+            .labelStyle(.iconOnly).fontWeight(.semibold).buttonStyle(.bordered).buttonBorderShape(.capsule).foregroundStyle(.primary)
     }
 
     private func list(_ k: Library) -> Paged<Post> {
@@ -84,19 +86,20 @@ struct AuthorScreen: View {
         _list = State(initialValue: Paged { try await AweClient.shared.posts(of: author, $0) })
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ScrollView {
             VStack(spacing: 0) {
                 ProfileHeader(profile: profile, fallback: author) {
                     if !client.isMe(author) {
-                        Button("私信", systemImage: "bubble") { message() }
-                            .labelStyle(.iconOnly).fontWeight(.semibold).buttonStyle(.bordered).buttonBorderShape(.circle).foregroundStyle(.primary)
+                        icon16("私信", systemImage: "bubble") { message() }
+                            .labelStyle(.iconOnly).fontWeight(.semibold).buttonStyle(.bordered).buttonBorderShape(.capsule).foregroundStyle(.primary)
                         Button(followed ? "已关注" : "关注") { toggle() }
                             .font(.subheadline.weight(.semibold))
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)
                             .foregroundStyle(followed ? .secondary : .primary)
-                            .sensoryFeedback(.success, trigger: followed) { old, new in !old && new }
+                            .feedback16(.success, trigger: followed) { old, new in !old && new }
                     }
                 }
                 Text("作品 \(profile?.works.short ?? "")").font(.headline).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 22).padding(.bottom, 10)
@@ -106,8 +109,8 @@ struct AuthorScreen: View {
         .watchedJump(resume)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("刷新", systemImage: "arrow.clockwise") { Task { await refresh() } }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                icon16("刷新", systemImage: "arrow.clockwise") { Task { await refresh() } }
             }
         }
         .task {
@@ -133,7 +136,7 @@ struct AuthorScreen: View {
     private func toggle() {
         guard client.session == .signedIn else { router.showsLogin = true; return }
         let on = !followed
-        withAnimation(.snappy) { followed = on }
+        withAnimation(.snappy16) { followed = on }
         Task { do { try await client.setFollowed(author, on) } catch { withAnimation { followed = !on }; router.handle(error) } }
     }
 }
@@ -144,7 +147,8 @@ struct ProfileHeader<Action: View>: View {
     var fallback: Author?
     @ViewBuilder var action: Action
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let author = profile?.author ?? fallback
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 16) {
@@ -165,12 +169,12 @@ struct ProfileHeader<Action: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.top, 8)
-        .animation(.smooth(duration: 0.25), value: profile?.followers)
+        .animation(.smooth16(duration: 0.25), value: profile?.followers)
     }
 
     private func stat(_ n: Int?, _ label: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(n?.short ?? "–").font(.headline.monospacedDigit()).contentTransition(.numericText())
+            Text(n?.short ?? "–").font(.headline.monospacedDigit()).contentTransition(.identity)
             Text(label).font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

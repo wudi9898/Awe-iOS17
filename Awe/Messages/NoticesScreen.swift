@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -10,11 +11,12 @@ struct NoticesScreen: View {
     @State private var group: Notice.Group = .all
     @State private var list = Paged<Notice> { try await AweClient.shared.notices(.all, $0) }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group {
             Group {
                 if client.session == .guest {
-                    ContentUnavailableView { Label("未登录", systemImage: "ellipsis.message") } actions: {
+                    Empty16 { Label("未登录", systemImage: "ellipsis.message") } actions: {
                         Button("登录") { router.showsLogin = true }.buttonStyle(.bordered)
                     }
                 } else { rows }
@@ -23,7 +25,7 @@ struct NoticesScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if client.session == .signedIn {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
                             Picker("筛选", selection: $group) { ForEach(Notice.Group.allCases, id: \.self) { Text($0.title).tag($0) } }
                         } label: { Image(systemName: "line.3.horizontal.decrease") }
@@ -54,7 +56,7 @@ struct NoticesScreen: View {
                         Text(n.date.relative).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
-                    if let c = n.cover { RemoteImage(url: c, pixels: 200).frame(width: 46, height: 60).clipShape(.rect(cornerRadius: 8)) }
+                    if let c = n.cover { RemoteImage(url: c, pixels: 200).frame(width: 46, height: 60).clipShape(RoundedRectangle(cornerRadius: 8)) }
                 }
             }
             .listRowBackground(Color.clear)
@@ -64,8 +66,8 @@ struct NoticesScreen: View {
         .refreshable { await list.reload() }
         .overlay {
             if list.items.isEmpty {
-                if let e = list.error { ContentUnavailableView("无法加载", systemImage: "wifi.exclamationmark", description: Text(e.localizedDescription)) }
-                else if list.hasLoaded, !list.isLoading { ContentUnavailableView("暂无消息", systemImage: "ellipsis.message") }
+                if let e = list.error { Empty16("无法加载", systemImage: "wifi.exclamationmark", description: Text(e.localizedDescription)) }
+                else if list.hasLoaded, !list.isLoading { Empty16("暂无消息", systemImage: "ellipsis.message") }
                 else { ProgressView() }
             }
         }

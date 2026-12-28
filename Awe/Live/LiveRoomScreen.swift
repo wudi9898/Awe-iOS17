@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AVFoundation
 import AweCore
@@ -13,9 +14,6 @@ struct LiveRoomScreen: View {
     @Environment(AweClient.self) private var client
     @State private var rooms: [LiveRoom]
     @State private var current: String
-    @State private var position: String?
-    /// 手指翻的才算换房间。折叠、转屏时位置也会变，那不算
-    @State private var isTurning = false
     @State private var writes = false
     @State private var isLoading = false
 
@@ -23,30 +21,33 @@ struct LiveRoomScreen: View {
         let all = LiveLineup.rooms
         _rooms = State(initialValue: all.contains { $0.id == room.id } ? all : [room])
         _current = State(initialValue: room.id)
-        _position = State(initialValue: room.id)
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         GeometryReader { geo in
+            WithPerceptionTracking {
             let safe = keyboard(geo.safeAreaInsets)
             let box = CGSize(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing, height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(rooms) { r in
-                        LivePage(room: r, isCurrent: r.id == current, box: box, safe: safe, fold: geo.fold, writes: $writes)
-                            .frame(width: box.width, height: box.height)
-                            .clipped()
-                    }
+            // 将系统分页轴转到竖向，页内内容反向转回，仍按原屏幕坐标布局。
+            TabView(selection: $current) {
+                ForEach(rooms) { r in
+                    LivePage(room: r, isCurrent: r.id == current, box: box, safe: safe, fold: geo.fold, writes: $writes)
+                        .frame(width: box.width, height: box.height)
+                        .clipped()
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: box.height, height: box.width)
+                        .background(PagerLock16(locked: writes))
+                        .tag(r.id)
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $position)
-            .onChange(of: position) { _, id in if let id { current = id } }
-            .onChange(of: box) { position = current }
-            .scrollIndicators(.hidden)
-            .scrollDisabled(writes)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(width: box.height, height: box.width)
+            .rotationEffect(.degrees(90))
+            .frame(width: box.width, height: box.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea()
+            }
         }
         .background(Color(AmbientView.base))
         .immersive()
@@ -152,14 +153,15 @@ private struct LivePage: View {
         return Plan(media: media, top: bar, talk: talk(x: left, y: y, width: isWide ? 320 : box.width - left - right), splitsActions: isWide, edge: box.width - right)
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let p = plan
         ZStack(alignment: .topLeading) {
             ZStack {
                 Ambient(url: room.cover)
                 picture.frame(width: p.media.width, height: p.media.height).clipped().position(x: p.media.midX, y: p.media.midY)
             }
-            .contentShape(.rect)
+            .contentShape(Rectangle())
             // 只装在画面这一层：装在外面会把上面按钮的点击也抢走
             .gesture(taps)
             .background(PokeGesture { like(at: $0) }.allowsHitTesting(false))
@@ -176,8 +178,8 @@ private struct LivePage: View {
             }
         }
         .frame(width: box.width, height: box.height, alignment: .topLeading)
-        .coordinateSpace(.named("live"))
-        .animation(.smooth(duration: 0.3), value: player.size)
+        .coordinateSpace(name: "live")
+        .animation(.smooth16(duration: 0.3), value: player.size)
         // 连着翻过去的不连，停下来再开
         .task(id: isCurrent) {
             guard isCurrent else { player.close(); chat.close(); return }
@@ -190,9 +192,9 @@ private struct LivePage: View {
             isFollowed = await client.isFollowing(room.owner)
         }
         .onDisappear { player.close(); chat.close() }
-        .onChange(of: client.generation) { if isCurrent { chat.reload() } }
+        .change16(of: client.generation) { if isCurrent { chat.reload() } }
         // 打开多任务切换器时先停住，回来接着放最新的画面；退到后台就断开，回来重新连
-        .onChange(of: phase) { old, new in
+        .change16(of: phase) { old, new in
             guard isCurrent else { return }
             switch new {
             case .active where hasLeft: hasLeft = false; Task { await connect() }
@@ -209,7 +211,7 @@ private struct LivePage: View {
     private var taps: some Gesture {
         TapGesture(count: 2).exclusively(before: TapGesture().onEnded {
             guard Date.now.timeIntervalSince(lastLike) > 0.8 else { return }
-            withAnimation(.smooth(duration: 0.25)) { if writes { writes = false } else { isClear.toggle() } }
+            withAnimation(.smooth16(duration: 0.25)) { if writes { writes = false } else { isClear.toggle() } }
         })
     }
 
@@ -225,9 +227,9 @@ private struct LivePage: View {
             if player.size == nil { RemoteImage(url: room.cover, pixels: 1280).opacity(0.5) }
             LiveCanvas(layer: player.layer)
             if chat.hasEnded {
-                ContentUnavailableView("直播已结束", systemImage: "play.slash")
+                Empty16("直播已结束", systemImage: "play.slash")
             } else if let e = player.error {
-                ContentUnavailableView { Label("无法播放", systemImage: "play.slash") } description: { Text(e) } actions: {
+                Empty16 { Label("无法播放", systemImage: "play.slash") } description: { Text(e) } actions: {
                     Button("重试") { Task { await player.open(room) } }.buttonStyle(.bordered)
                 }
             } else if player.isWaiting { ProgressView().controlSize(.large) }
@@ -251,7 +253,7 @@ private struct LivePage: View {
             host
             Spacer(minLength: 0)
             audience(faces)
-            Button("关闭", systemImage: "xmark") { router.back() }
+            icon16("关闭", systemImage: "xmark") { router.back() }
                 .labelStyle(.iconOnly).font(.system(size: 15, weight: .semibold)).buttonStyle(.plain)
                 .frame(width: 44, height: 44).contentShape(.circle)
                 .aweMaterial(.regular, in: .circle)
@@ -269,12 +271,12 @@ private struct LivePage: View {
                         Text(room.owner.name).font(.footnote.weight(.semibold))
                         if let n = chat.likes {
                             Text("\(n.short)本场点赞").font(.caption2.monospacedDigit()).foregroundStyle(.white.opacity(0.7))
-                                .contentTransition(.numericText()).animation(.smooth, value: n)
+                                .contentTransition(.identity).animation(.smooth16, value: n)
                         }
                     }
                     .lineLimit(1)
                 }
-                .contentShape(.rect)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(room.owner.name)的主页")
@@ -302,14 +304,14 @@ private struct LivePage: View {
                     }
                     .transition(.opacity)
                 }
-                Text(count).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).contentTransition(.numericText())
+                Text(count).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).contentTransition(.identity)
             }
             .padding(.leading, viewers.isEmpty ? 14 : 8).padding(.trailing, 14)
             .frame(height: 44)
             .aweMaterial(.regular, in: .capsule)
             .fixedSize()
-            .animation(.smooth(duration: 0.3), value: chat.viewers)
-            .animation(.smooth(duration: 0.3), value: count)
+            .animation(.smooth16(duration: 0.3), value: chat.viewers)
+            .animation(.smooth16(duration: 0.3), value: count)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(count)人在线")
         }
@@ -325,7 +327,7 @@ private struct LivePage: View {
                     .padding(.trailing, p.talk.width > 330 && fold == nil && p.media.maxY > p.talk.minY ? p.talk.width * 0.18 : 0)
             }
             Group { if writes, isCurrent {
-                DanmakuBar(placeholder: "说点什么") { try await chat.send($0) } close: { withAnimation(.smooth(duration: 0.3)) { writes = false } }
+                DanmakuBar(placeholder: "说点什么") { try await chat.send($0) } close: { withAnimation(.smooth16(duration: 0.3)) { writes = false } }
                     .transition(.blurReplace)
             } else {
                 HStack(spacing: 8) {
@@ -352,16 +354,16 @@ private struct LivePage: View {
 
     private var actions: some View {
         HStack(spacing: 8) {
-            Button("点赞", systemImage: "heart.fill") { like(at: CGPoint(x: heartButton.midX, y: heartButton.minY - 50)) }
+            icon16("点赞", systemImage: "heart.fill") { like(at: CGPoint(x: heartButton.midX, y: heartButton.minY - 50)) }
                 .foregroundStyle(.brand)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("live")) } action: { heartButton = $0 }
                 .modifier(Round())
             ShareLink(item: room.webURL, subject: Text(room.owner.name), message: Text(room.title)) { Label("分享", systemImage: "arrowshape.turn.up.right.fill") }
                 .modifier(Round())
             Menu("更多", systemImage: "ellipsis") {
-                Button("清屏", systemImage: "rectangle") { withAnimation(.smooth(duration: 0.25)) { isClear = true } }
+                icon16("清屏", systemImage: "rectangle") { withAnimation(.smooth16(duration: 0.25)) { isClear = true } }
                 Toggle("飞行弹幕", systemImage: "text.line.first.and.arrowtriangle.forward", isOn: $flies)
-                Button("重新连接", systemImage: "arrow.clockwise") { player.close(); Task { await player.open(room) } }
+                icon16("重新连接", systemImage: "arrow.clockwise") { player.close(); Task { await player.open(room) } }
             }
             .modifier(Round())
         }
@@ -381,12 +383,12 @@ private struct LivePage: View {
     private func write() {
         guard client.session == .signedIn else { router.showsLogin = true; return }
         if case .unavailable(let why) = chat.speaking { router.say(why); return }
-        withAnimation(.smooth(duration: 0.3)) { writes = true }
+        withAnimation(.smooth16(duration: 0.3)) { writes = true }
     }
 
     private func follow() {
         guard client.session == .signedIn else { router.showsLogin = true; return }
-        withAnimation(.snappy) { isFollowed = true }
+        withAnimation(.snappy16) { isFollowed = true }
         Task { do { try await client.setFollowed(room.owner, true) } catch { withAnimation { isFollowed = false }; router.handle(error) } }
     }
 
@@ -403,7 +405,7 @@ private struct LivePage: View {
 private extension View {
     /// 按钮点偏一点，或者连点时按钮正忙，这一下会漏到画面上变成清屏，按钮就全没了。垫一层接住
     func holdsTaps() -> some View {
-        background { Color.clear.contentShape(.rect).onTapGesture {}.padding(EdgeInsets(top: -8, leading: -12, bottom: -24, trailing: -12)) }
+        background { Color.clear.contentShape(Rectangle()).onTapGesture {}.padding(EdgeInsets(top: -8, leading: -12, bottom: -24, trailing: -12)) }
     }
 }
 

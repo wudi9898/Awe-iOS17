@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AVFoundation
 import AweCore
@@ -6,7 +7,7 @@ import SwiftUI
 /// 听抖音：把一条视频流当歌单放。和看视频共用同一份列表、同一个播放器，进出都不断声。
 /// 直播和图文听不了，跳过去
 @MainActor
-@Observable
+@Perceptible
 final class Listener: Hashable {
     nonisolated static func == (a: Listener, b: Listener) -> Bool { a === b }
     nonisolated func hash(into h: inout Hasher) { h.combine(ObjectIdentifier(self)) }
@@ -29,12 +30,12 @@ final class Listener: Hashable {
     /// 离停下还有几分钟
     private(set) var minutesLeft: Int?
     private(set) var isFront = false
-    @ObservationIgnored private let router: Router
-    @ObservationIgnored private let center = NowPlaying()
-    @ObservationIgnored private var watch: Task<Void, Never>?
-    @ObservationIgnored private var events: [NSObjectProtocol] = []
+    @PerceptionIgnored private let router: Router
+    @PerceptionIgnored private let center = NowPlaying()
+    @PerceptionIgnored private var watch: Task<Void, Never>?
+    @PerceptionIgnored private var events: [NSObjectProtocol] = []
     /// 被电话打断前正放着
-    @ObservationIgnored private var wasPlaying = false
+    @PerceptionIgnored private var wasPlaying = false
 
     var model: FeedModel { switch source { case .stream(let s): router.model(s); case .list(let m, _): m } }
     var pool: PlayerPool { model.pool }

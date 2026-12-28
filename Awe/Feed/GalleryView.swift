@@ -55,7 +55,7 @@ final class GalleryView: UIView, UIScrollViewDelegate, GallerySurface {
         layoutIfNeeded()
         let to = CGPoint(x: CGFloat(i) * bounds.width, y: 0)
         if animated, window != nil {
-            UIView.animate(springDuration: 0.5, bounce: 0, options: [.allowUserInteraction]) { self.scroll.contentOffset = to }
+            UIView.animate16(springDuration: 0.5, bounce: 0, options: [.allowUserInteraction]) { self.scroll.contentOffset = to }
         } else { scroll.contentOffset = to }
     }
 

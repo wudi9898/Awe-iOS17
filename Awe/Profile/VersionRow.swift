@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -20,9 +21,10 @@ struct VersionRow: View {
     private static let seconds = 10.0, pause = 0.5
     private static let motor = UIImpactFeedbackGenerator(style: .light)
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         LabeledContent("版本") { if isSigningIn { ProgressView() } else { Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") } }
-            .contentShape(.rect)
+            .contentShape(Rectangle())
             .onTapGesture(perform: poke)
             .listRowBackground(Color.card.overlay(alignment: .leading) { Color.primary.opacity(0.1).scaleEffect(x: progress, anchor: .leading) })
             .background { SharePresenter(file: $file, once: true) }
@@ -38,7 +40,7 @@ struct VersionRow: View {
                 try? await Task.sleep(for: .seconds(Self.pause))
                 guard !Task.isCancelled, began != nil else { return }
                 began = nil
-                withAnimation(.smooth(duration: 0.5)) { progress = 0 }
+                withAnimation(.smooth16(duration: 0.5)) { progress = 0 }
                 guard isFull else { return }
                 isFull = false
                 if client.session == .signedIn { asks = true } else { asksImport = true }

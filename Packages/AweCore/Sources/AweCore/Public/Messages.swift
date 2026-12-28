@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import Observation
+import Perception
 
 // MARK: - 会话
 
@@ -86,7 +86,7 @@ public struct Conversation: Identifiable, Hashable, Sendable, Codable {
 
 /// 会话列表。上次的列表存在本机，打开就有，随后跟服务器对一遍
 @MainActor
-@Observable
+@Perceptible
 public final class Inbox {
     public static let shared = Inbox()
 
@@ -104,9 +104,9 @@ public final class Inbox {
         var deleted: [String: Date] = [:]
         var shared: [Conversation]?
     }
-    @ObservationIgnored private var local = Local()
-    @ObservationIgnored private var running: Task<Void, Never>?
-    @ObservationIgnored private var lastRefresh = Date.distantPast
+    @PerceptionIgnored private var local = Local()
+    @PerceptionIgnored private var running: Task<Void, Never>?
+    @PerceptionIgnored private var lastRefresh = Date.distantPast
     private static let file = URL.cachesDirectory.appending(path: "inbox.json")
 
     private init() {
@@ -327,7 +327,7 @@ public struct ChatMessage: Identifiable, Equatable, Sendable {
 
 /// 一段聊天：打开先给本机存的最近几十条，再跟服务器对；开着的时候隔几秒看一次新消息
 @MainActor
-@Observable
+@Perceptible
 public final class Chat {
     public private(set) var conversation: Conversation
     public private(set) var messages: [ChatMessage] = []
@@ -335,14 +335,14 @@ public final class Chat {
     public private(set) var isLoading = true
     public private(set) var error: String?
 
-    @ObservationIgnored private var raw: [DYIMMessage] = []
-    @ObservationIgnored private var users: [String: DYIMUser] = [:]
-    @ObservationIgnored private var remote: DYIMConversation?
-    @ObservationIgnored private var oldest: UInt64 = 0
+    @PerceptionIgnored private var raw: [DYIMMessage] = []
+    @PerceptionIgnored private var users: [String: DYIMUser] = [:]
+    @PerceptionIgnored private var remote: DYIMConversation?
+    @PerceptionIgnored private var oldest: UInt64 = 0
     public private(set) var needsLogin = false
-    @ObservationIgnored private var loadingOlder = false
-    @ObservationIgnored private var round = 0
-    @ObservationIgnored private var images: [String: Data] = [:]
+    @PerceptionIgnored private var loadingOlder = false
+    @PerceptionIgnored private var round = 0
+    @PerceptionIgnored private var images: [String: Data] = [:]
     private var im: DYNativeIM { .shared }
     private var me: UInt64 { im.selfUID }
 

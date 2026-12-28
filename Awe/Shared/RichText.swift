@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -13,7 +14,8 @@ struct RichText: View {
 
     init(_ text: String, size: CGFloat = 19, lead: Text? = nil) { self.text = text; self.size = size; self.lead = lead }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let codes = Self.codes(in: text)
         if codes.isEmpty { if let lead { Text("\(lead)\(text)") } else { Text(text) } } else {
             let table = Emoticons.shared.urls

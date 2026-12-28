@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -29,7 +30,7 @@ private struct DebugFrame: ViewModifier {
     func body(content: Content) -> some View {
         let p = (ProcessInfo.processInfo.environment["AWE_FRAME"] ?? "").split(separator: "x").compactMap { Double($0) }
         if p.count == 2 {
-            content.safeAreaPadding(.init(top: 59, leading: 0, bottom: 34, trailing: 0)).frame(width: p[0], height: p[1]).clipped()
+            content.padding(.init(top: 59, leading: 0, bottom: 34, trailing: 0)).frame(width: p[0], height: p[1]).clipped()
         } else { content }
     }
 }
@@ -52,7 +53,7 @@ enum Route: Hashable {
 
 /// 整个 app 只有一个导航栈：底下是作品墙，启动时直接停在视频上
 @MainActor
-@Observable
+@Perceptible
 final class Router {
     let recommended = FeedModel.recommended(.shared)
     let following = FeedModel.following(.shared)
@@ -62,7 +63,7 @@ final class Router {
     /// 搜索页的词和笔记，进进出出都留着，要换由用户点
     var guesses: [Guess] = []
     let notes = Paged<Post>(PostStore.notes.load()) { try await AweClient.shared.notes($0) }
-    @ObservationIgnored private var hasStocked = false
+    @PerceptionIgnored private var hasStocked = false
     /// 给下次打开备一批新的，到时候直接就有，又不和这次重样
     func stockNotes() async {
         guard !hasStocked else { return }
@@ -91,7 +92,7 @@ final class Router {
     }
     var showsLogin = false
     /// 现在屏幕上从下到上的几层，登录从最上面那层弹出来
-    @ObservationIgnored var loginHosts: [UUID] = []
+    @PerceptionIgnored var loginHosts: [UUID] = []
     /// 评论、赞这些互动消息的未读数
     var unread = 0
     func countNotices() async { if let n = await AweClient.shared.unreadNotices() { unread = n } }
@@ -99,7 +100,7 @@ final class Router {
     var allUnread: Int { hidesBadge ? 0 : unread + Inbox.shared.unread }
     var hidesBadge = UserDefaults.standard.bool(forKey: "badge.hidden") { didSet { UserDefaults.standard.set(hidesBadge, forKey: "badge.hidden") } }
     private(set) var notice: String?
-    @ObservationIgnored private var noticeTask: Task<Void, Never>?
+    @PerceptionIgnored private var noticeTask: Task<Void, Never>?
 
     init() { path = [.feed] }
 
@@ -141,8 +142,9 @@ struct RootView: View {
     @Namespace private var wall
     @AppStorage(Appearance.key) private var appearance = 0
 
-    var body: some View {
-        @Bindable var router = router
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
+        @Perception.Bindable var router = router
         NavigationStack(path: $router.path) {
             WallScreen(zoom: wall)
                 .page()
@@ -163,8 +165,8 @@ struct RootView: View {
                     .allowsHitTesting(false)
             }
         }
-        .animation(.smooth(duration: 0.3), value: router.notice)
-        .onChange(of: client.generation) {
+        .animation(.smooth16(duration: 0.3), value: router.notice)
+        .change16(of: client.generation) {
             router.following.reset()
             Task { await router.recommended.renew() }
         }

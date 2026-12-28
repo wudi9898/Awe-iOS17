@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -11,8 +12,10 @@ struct ListenScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsQueue = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         GeometryReader { geo in
+            WithPerceptionTracking {
             let safe = geo.safeAreaInsets, fold = geo.fold
             let isBook = fold?.isTabletop == false, isWide = fold == nil && geo.size.width >= 800
             ZStack {
@@ -39,6 +42,7 @@ struct ListenScreen: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .background { Ambient(url: listener.current?.cover).ignoresSafeArea() }
         .immersive()
@@ -54,8 +58,8 @@ struct ListenScreen: View {
                 .presentationDetents([.fraction(0.62), .fraction(0.98)]).presentationDragIndicator(.visible)
                 .preferredColorScheme(.dark).quietSheet(dim: 0.28)
         }
-        .onChange(of: isFront, initial: true) { _, front in listener.setFront(front) }
-        .onChange(of: scenePhase) { _, now in
+        .change16(of: isFront, initial: true) { _, front in listener.setFront(front) }
+        .change16(of: scenePhase) { _, now in
             if now == .background { listener.pool.setAway(true) } else if now == .active { listener.pool.setAway(false) }
         }
         .onDisappear { if !router.path.contains(.listen(listener)) { listener.close() } }
@@ -95,7 +99,7 @@ struct ListenScreen: View {
             }
             Button { listener.repeatsOne.toggle() } label: { extra(listener.repeatsOne) { Image(systemName: listener.repeatsOne ? "repeat.1" : "repeat") } }
                 .accessibilityLabel("单条循环").accessibilityAddTraits(listener.repeatsOne ? .isSelected : [])
-                .sensoryFeedback(.selection, trigger: listener.repeatsOne)
+                .feedback16(.selection, trigger: listener.repeatsOne)
             if hasQueue {
                 Button { showsQueue = true } label: { extra(false) { Image(systemName: "list.bullet") } }.accessibilityLabel("播放列表")
             }
@@ -105,8 +109,8 @@ struct ListenScreen: View {
     }
 
     private func extra(_ isOn: Bool, @ViewBuilder _ content: () -> some View) -> some View {
-        content().contentTransition(.symbolEffect(.replace)).foregroundStyle(.white.opacity(isOn ? 1 : 0.6))
-            .frame(maxWidth: .infinity).frame(height: 44).contentShape(.rect)
+        content().foregroundStyle(.white.opacity(isOn ? 1 : 0.6))
+            .frame(maxWidth: .infinity).frame(height: 44).contentShape(Rectangle())
     }
 }
 
@@ -114,11 +118,12 @@ struct ListenScreen: View {
 private struct SleepButton<Face: View>: View {
     let listener: Listener
     @ViewBuilder let face: (Bool, String?) -> Face
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Menu {
             ForEach([15, 30, 60, 90], id: \.self) { m in Button("\(m)分钟") { listener.sleep = .at(.now + Double(m) * 60) } }
             Button("播完这条") { listener.sleep = .afterThis }
-            if listener.sleep != nil { Divider(); Button("不定时", systemImage: "xmark") { listener.sleep = nil } }
+            if listener.sleep != nil { Divider(); icon16("不定时", systemImage: "xmark") { listener.sleep = nil } }
         } label: { face(listener.sleep != nil, listener.sleep == .afterThis ? "本条" : listener.minutesLeft.map { "\($0)分" }) }
             .accessibilityLabel("定时停止")
     }
@@ -128,13 +133,14 @@ private struct SleepButton<Face: View>: View {
 private struct ListenPicture: View {
     let listener: Listener
     let post: Post
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         RemoteImage(url: post.cover, pixels: 900)
             .overlay { ListenVideo(pool: listener.pool, id: post.id).id(post.id) }
             .aspectRatio(post.aspect, contentMode: .fit)
-            .clipShape(.rect(cornerRadius: 18, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .scaleEffect(listener.pool.clock.isPaused ? 0.9 : 1)
-            .animation(.spring(duration: 0.4, bounce: 0.25), value: listener.pool.clock.isPaused)
+            .animation(.spring16(duration: 0.4, bounce: 0.25), value: listener.pool.clock.isPaused)
             .onTapGesture { listener.toggle() }
             .padding(.horizontal, 22)
             .accessibilityHidden(true)
@@ -160,23 +166,24 @@ private struct ListenWords: View {
     @Environment(Router.self) private var router
     @State private var showsPanel = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let r = Reactions.of(post)
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
                 RichText(post.words.isEmpty ? post.caption : post.words, size: 19).font(.headline).lineLimit(2)
-                Button { router.open(.author(post.author)) } label: { Text(post.author.name).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1).contentShape(.rect) }
+                Button { router.open(.author(post.author)) } label: { Text(post.author.name).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1).contentShape(Rectangle()) }
                     .accessibilityLabel("\(post.author.name)的主页")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .id(post.id).transition(.blurReplace)
             Button { _ = r.pokeLike(post, client: client, router: router) } label: {
                 Image(systemName: r.isLiked ? "heart.fill" : "heart").foregroundStyle(r.isLiked ? Color.brand : .white)
-                    .contentTransition(.symbolEffect(.replace)).symbolEffect(.bounce, options: .speed(1.6), value: r.pokes)
-                    .frame(width: 46, height: 48).contentShape(.rect)
+
+                    .frame(width: 46, height: 48).contentShape(Rectangle())
             }
             .accessibilityLabel("赞").accessibilityValue(r.likes.short).accessibilityAddTraits(r.isLiked ? .isSelected : [])
-            Button { showsPanel = true } label: { Image(systemName: "bubble").frame(width: 46, height: 48).contentShape(.rect) }
+            Button { showsPanel = true } label: { Image(systemName: "bubble").frame(width: 46, height: 48).contentShape(Rectangle()) }
                 .accessibilityLabel("评论").padding(.trailing, -12)
                 .sheet(isPresented: $showsPanel) {
                     PostPanel(post: post, model: listener.model) { showsPanel = false }
@@ -186,7 +193,7 @@ private struct ListenWords: View {
         }
         .buttonStyle(.plain)
         .font(.system(size: 21, weight: .medium))
-        .animation(.smooth(duration: 0.28), value: post.id)
+        .animation(.smooth16(duration: 0.28), value: post.id)
     }
 }
 
@@ -197,7 +204,8 @@ private struct ListenProgress: View {
     @State private var from = 0.0
     @State private var width: CGFloat = 1
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let clock = listener.pool.clock, total = max(clock.duration, 0.1), now = min(drag ?? clock.time, total)
         VStack(spacing: 7) {
             Capsule().fill(.white.opacity(0.22))
@@ -212,7 +220,7 @@ private struct ListenProgress: View {
             }
             .font(.caption.weight(.medium)).monospacedDigit().foregroundStyle(.white.opacity(drag == nil ? 0.6 : 1))
         }
-        .contentShape(.rect)
+        .contentShape(Rectangle())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
         .gesture(DragGesture(minimumDistance: 4)
             .onChanged { g in
@@ -220,8 +228,8 @@ private struct ListenProgress: View {
                 drag = min(max(from + g.translation.width / width * total, 0), total)
             }
             .onEnded { _ in if let drag { listener.seek(drag) }; drag = nil })
-        .animation(.spring(duration: 0.25), value: drag == nil)
-        .sensoryFeedback(.selection, trigger: drag == nil)
+        .animation(.spring16(duration: 0.25), value: drag == nil)
+        .feedback16(.selection, trigger: drag == nil)
         .accessibilityElement().accessibilityLabel("进度").accessibilityValue("\(now.clock)，共\(clock.duration.clock)")
         .accessibilityAdjustableAction { listener.skip($0 == .increment ? 15 : -15) }
     }
@@ -231,7 +239,8 @@ private struct Transport: View {
     let listener: Listener
     /// 等数据等了一会儿了
     @State private var isStuck = false
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let isPaused = listener.pool.clock.isPaused, isWaiting = listener.pool.clock.isWaiting && !isPaused
         HStack(spacing: 0) {
             key("上一条", "backward.fill", 25) { Task { await listener.step(-1) } }
@@ -249,8 +258,8 @@ private struct Transport: View {
 
     private func key(_ name: String, _ symbol: String, _ size: CGFloat, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Image(systemName: symbol).font(.system(size: size, weight: .medium)).contentTransition(.symbolEffect(.replace))
-                .frame(maxWidth: .infinity).frame(height: 60).contentShape(.rect)
+            Image(systemName: symbol).font(.system(size: size, weight: .medium))
+                .frame(maxWidth: .infinity).frame(height: 60).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(name)
     }
@@ -260,9 +269,11 @@ private struct Transport: View {
 struct ListenQueue: View {
     let listener: Listener
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let posts = listener.queue, now = listener.current?.id
         ScrollViewReader { reader in
+            WithPerceptionTracking {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(posts) { p in
@@ -275,18 +286,19 @@ struct ListenQueue: View {
             }
             .scrollIndicators(.hidden)
             .onAppear { if let now { reader.scrollTo(now, anchor: .center) } }
-            .onChange(of: now) { if let now { withAnimation(.smooth) { reader.scrollTo(now, anchor: .center) } } }
+            .change16(of: now) { if let now { withAnimation(.smooth16) { reader.scrollTo(now, anchor: .center) } } }
+            }
         }
     }
 
     private func row(_ p: Post, isOn: Bool) -> some View {
         HStack(spacing: 12) {
-            RemoteImage(url: p.poster, pixels: 200).frame(width: 64, height: 64).clipShape(.rect(cornerRadius: 10, style: .continuous))
+            RemoteImage(url: p.poster, pixels: 200).frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay {
                     if isOn {
                         RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.black.opacity(0.45))
                         Image(systemName: "waveform").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
-                            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !listener.pool.clock.isPaused)
+
                     }
                 }
             VStack(alignment: .leading, spacing: 4) {
@@ -297,7 +309,7 @@ struct ListenQueue: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 20).padding(.vertical, 8)
-        .contentShape(.rect)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine).accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

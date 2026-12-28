@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified for iOS 17, 2026-12-28
 import SwiftUI
@@ -21,23 +22,23 @@ struct ToolItem: Identifiable {
 
 /// 按在工具按钮上的手指。按钮在系统工具栏里，由 BarPress 接了触摸，从这里告诉工具条
 @MainActor
-@Observable
+@Perceptible
 final class ToolPress {
     /// 按钮的中心，从屏幕左上角算起。每次按下去现取
     var center = CGPoint.zero
     /// 按住了，或者已经滑开了：松手就选中指着的那格
     fileprivate var isHolding = false
     /// 右下角那颗在哪。空着就是按钮在侧栏里，或者现在不让按
-    @ObservationIgnored var corner: CGRect?
+    @PerceptionIgnored var corner: CGRect?
     /// 写在画面顶上的字放在这条线上
     var barY: CGFloat = 48
     fileprivate var moved = CGSize.zero
     fileprivate var taps = 0
     fileprivate var drops = 0
-    @ObservationIgnored private var timer: Task<Void, Never>?
-    @ObservationIgnored var locate: () -> CGRect? = { nil }
+    @PerceptionIgnored private var timer: Task<Void, Never>?
+    @PerceptionIgnored var locate: () -> CGRect? = { nil }
     /// 上一次按到的工具栏按钮在哪。系统说不出按钮位置时用它
-    @ObservationIgnored var touched: CGPoint?
+    @PerceptionIgnored var touched: CGPoint?
 
     /// 旁白、键盘直接点了按钮，没有手指
     func tap() {
@@ -87,7 +88,8 @@ struct ToolStrip: View {
     /// 手指正指着第几格
     private var target: Int? { press.isHolding ? pointed(by: press.moved) : nil }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             if isShown {
                 strip.transition(.modifier(active: Unroll(amount: 0, isUp: opensUp), identity: Unroll(amount: 1, isUp: opensUp)))
@@ -98,11 +100,11 @@ struct ToolStrip: View {
         .offset(y: (opensUp ? -1 : 1) * (Self.drop + height / 2))
         .animation(.spring(response: 0.34, dampingFraction: 0.86), value: isShown)
         .animation(.spring(response: 0.22, dampingFraction: 0.8), value: target)
-        .sensoryFeedback(.selection, trigger: target) { _, new in new != nil }
-        .sensoryFeedback(.impact(weight: .light), trigger: isShown)
-        .onChange(of: isShown) { _, on in onShow(on) }
-        .onChange(of: press.taps) { isOpen.toggle() }
-        .onChange(of: press.drops) {
+        .feedback16(.selection, trigger: target) { _, new in new != nil }
+        .feedback16(.impact(weight: .light), trigger: isShown)
+        .change16(of: isShown) { _, on in onShow(on) }
+        .change16(of: press.taps) { isOpen.toggle() }
+        .change16(of: press.drops) {
             let picked = pointed(by: press.moved).map { items[$0] }
             // 菜单是从那一格上弹出来的，等它关了再收
             if case .menu = picked?.action { isOpen = true; menu = picked?.id } else { isOpen = false }
@@ -141,7 +143,7 @@ struct ToolStrip: View {
         .overlay(alignment: .topTrailing) { if item.hasNews { NewsDot().offset(x: 3, y: -4) } }
         .foregroundStyle(isTarget ? .black : .white)
         .frame(width: Self.width, height: cellHeight)
-        .contentShape(.rect)
+        .contentShape(Rectangle())
     }
 
     private func name(_ i: Int) -> some View {

@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified for iOS 17, 2026-12-28
 import SwiftUI
@@ -18,18 +19,19 @@ struct CornerButtons: View {
 
     static let size = CGSize(width: 50, height: 104)
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(spacing: 0) {
             Image(systemName: isOpen ? "xmark" : "slider.horizontal.3")
-                .contentTransition(.symbolEffect(.replace))
+
                 .overlay(alignment: .topTrailing) { if !isOpen, Updater.shared.hasNews { NewsDot().offset(x: 3, y: -4) } }
-                .frame(width: Self.size.width, height: Self.size.height / 2).contentShape(.rect)
+                .frame(width: Self.size.width, height: Self.size.height / 2).contentShape(Rectangle())
                 // 手指由 BarPress 接，和侧栏里那颗一样：点一下展开，按住往上滑松手选中
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("watch")) } action: { frame = $0; register() }
                 // 从别的页面回来时位置没变，上面那句不会再来，要自己重新登记
                 .onAppear(perform: register)
                 .onDisappear { press.corner = nil }
-                .onChange(of: isShown) { register() }
+                .change16(of: isShown) { register() }
                 .accessibilityElement().accessibilityAddTraits(.isButton)
                 .accessibilityLabel(isOpen ? "收起工具" : "工具").accessibilityAction { press.tap() }
             Button(action: action) {
@@ -40,16 +42,16 @@ struct CornerButtons: View {
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16).background(Color.brand, in: .capsule).fixedSize().offset(x: 13, y: -11)
                         }
                     }
-                    .frame(width: Self.size.width, height: Self.size.height / 2).contentShape(.rect)
+                    .frame(width: Self.size.width, height: Self.size.height / 2).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(title)
         }
         .font(.system(size: 18, weight: .medium)).foregroundStyle(.white)
-        .animation(.smooth(duration: 0.2), value: isOpen)
+        .animation(.smooth16(duration: 0.2), value: isOpen)
         .aweMaterial(.regular, in: .capsule)
         .opacity(isShown ? 1 : 0)
-        .animation(.smooth(duration: 0.2), value: isShown)
+        .animation(.smooth16(duration: 0.2), value: isShown)
     }
 
     private func register() {

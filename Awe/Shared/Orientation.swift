@@ -1,10 +1,11 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
 /// 全局方向控制。平时只竖屏（流不乱转）；遇到横屏视频时放开横屏，用户转手机就能进横屏；
 /// 点「全屏观看」则不管竖屏锁定都强制转到横屏。
 @MainActor
-@Observable
+@Perceptible
 final class Orientation {
     static let shared = Orientation()
     private init() {}

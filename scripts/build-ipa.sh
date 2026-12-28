@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 xcodegen generate -q
-xcodebuild -project Awe.xcodeproj -scheme Awe -configuration Release -destination "generic/platform=iOS" \
+xcodebuild -skipMacroValidation -project Awe.xcodeproj -scheme Awe -configuration Release -destination "generic/platform=iOS" \
   -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
   COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$PWD/build/cache" -quiet build
 rm -rf build/Payload build/Awe.ipa

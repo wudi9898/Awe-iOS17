@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import PhotosUI
@@ -32,14 +33,15 @@ struct Composer: View {
 
     private var canSend: Bool { attachment != nil || !draft.trimmed.isEmpty }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(spacing: 8) {
             if draft.mention != nil, mentions, friends == nil || !suggested.isEmpty { people.transition(.move(edge: .bottom).combined(with: .opacity)) }
             if let attachment, let image = UIImage(data: attachment) {
                 Image(uiImage: image).resizable().scaledToFill()
-                    .frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 14))
+                    .frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(alignment: .topTrailing) {
-                        Button("移除图片", systemImage: "xmark", action: removeAttachment)
+                        icon16("移除图片", systemImage: "xmark", action: removeAttachment)
                             .labelStyle(.iconOnly).font(.caption2.bold()).buttonStyle(.plain).foregroundStyle(.white)
                             .frame(width: 22, height: 22).background(.black.opacity(0.6), in: .circle).padding(4)
                     }
@@ -48,7 +50,7 @@ struct Composer: View {
             Group {
                 HStack(alignment: .bottom, spacing: 8) {
                     if onPhoto != nil {
-                        Button("图片", systemImage: "photo") { if allows() { picking = true } }
+                        icon16("图片", systemImage: "photo") { if allows() { picking = true } }
                             .labelStyle(.iconOnly).font(.system(size: 17, weight: .medium)).buttonStyle(.plain)
                             .frame(width: 44, height: 44).contentShape(.circle)
                             .aweMaterial(.regular, in: .circle)
@@ -57,23 +59,23 @@ struct Composer: View {
                         EmoticonField(draft: draft, placeholder: placeholder) { if canSend, !isSending { send() } }
                             .padding(.leading, 16).padding(.vertical, 11)
                         if mentions {
-                            Button("提到某人", systemImage: "at") { if allows() { draft.focus(); if draft.mention == nil { draft.insert("@") } } }
+                            icon16("提到某人", systemImage: "at") { if allows() { draft.focus(); if draft.mention == nil { draft.insert("@") } } }
                                 .labelStyle(.iconOnly).font(.system(size: 18)).foregroundStyle(.secondary).buttonStyle(.plain)
-                                .frame(width: 36, height: 44).contentShape(.rect)
+                                .frame(width: 36, height: 44).contentShape(Rectangle())
                         }
-                        Button(showsEmoticons ? "键盘" : "表情", systemImage: showsEmoticons ? "keyboard" : "face.smiling") { toggleEmoticons() }
+                        icon16(showsEmoticons ? "键盘" : "表情", systemImage: showsEmoticons ? "keyboard" : "face.smiling") { toggleEmoticons() }
                             .labelStyle(.iconOnly).font(.system(size: 19)).foregroundStyle(.secondary).buttonStyle(.plain)
-                            .contentTransition(.symbolEffect(.replace))
-                            .frame(width: 44, height: 44).contentShape(.rect)
+
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .frame(minHeight: 44)
-                    .aweMaterial(.regular, in: .rect(cornerRadius: 22))
+                    .aweMaterial(.regular, in: RoundedRectangle(cornerRadius: 22))
                     if canSend {
                         Button(action: send) {
                             Group { if isSending { ProgressView() } else { Image(systemName: "arrow.up").fontWeight(.semibold).foregroundStyle(.page) } }
                                 .frame(width: 30, height: 30)
                         }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.circle)
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                         .disabled(isSending)
                         .accessibilityLabel("发送")
                         .transition(.scale.combined(with: .opacity))
@@ -86,13 +88,13 @@ struct Composer: View {
         }
         .avoidsCamera()
         .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, draft.isFocused ? 8 : bottom)
-        .animation(.snappy(duration: 0.22), value: canSend)
-        .animation(.smooth(duration: 0.28), value: showsEmoticons)
-        .animation(.smooth(duration: 0.22), value: suggested.map(\.id))
+        .animation(.snappy16(duration: 0.22), value: canSend)
+        .animation(.smooth16(duration: 0.28), value: showsEmoticons)
+        .animation(.smooth16(duration: 0.22), value: suggested.map(\.id))
         .task(id: draft.mention != nil) { if mentions, draft.mention != nil, friends?.isEmpty != false { friends = await AweClient.shared.friends() } }
-        .onChange(of: draft.isFocused) { _, on in if on { showsEmoticons = false } }
+        .change16(of: draft.isFocused) { _, on in if on { showsEmoticons = false } }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
-        .onChange(of: picked) { _, item in
+        .change16(of: picked) { _, item in
             guard let item else { return }
             picked = nil
             Task {
@@ -119,7 +121,7 @@ struct Composer: View {
                             Avatar(url: f.avatar, size: 44)
                             Text(f.name).font(.caption2).lineLimit(1).frame(width: 56)
                         }
-                        .contentShape(.rect)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -127,9 +129,9 @@ struct Composer: View {
             .padding(.horizontal, 14).padding(.vertical, 10)
         }
         .scrollIndicators(.hidden)
-        .clipShape(.rect(cornerRadius: 24))
-        .background(.page.opacity(0.4), in: .rect(cornerRadius: 24))
-        .aweMaterial(.regular, in: .rect(cornerRadius: 24))
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .background(.page.opacity(0.4), in: RoundedRectangle(cornerRadius: 24))
+        .aweMaterial(.regular, in: RoundedRectangle(cornerRadius: 24))
     }
 
     private func toggleEmoticons() {
@@ -141,12 +143,13 @@ struct Composer: View {
 struct EmoticonGrid: View {
     let insert: (String) -> Void
     let delete: () -> Void
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let items = Emoticons.shared.items
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 4)], spacing: 6) {
                 ForEach(items) { e in
-                    Button { insert(e.code) } label: { EmoticonImage(url: e.url).frame(width: 32, height: 32).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect) }
+                    Button { insert(e.code) } label: { EmoticonImage(url: e.url).frame(width: 32, height: 32).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
                         .buttonStyle(.plain)
                         .accessibilityLabel(e.code)
                 }
@@ -154,17 +157,17 @@ struct EmoticonGrid: View {
             .padding(.bottom, 52)
         }
         .scrollIndicators(.hidden)
-        .contentMargins(.horizontal, 8).contentMargins(.top, 10)
+        .padding(.horizontal, 8).padding(.top, 10)
         .frame(height: 246)
         .overlay { if items.isEmpty { ProgressView() } }
         .overlay(alignment: .bottomTrailing) {
-            Button("删除", systemImage: "delete.left", action: delete)
-                .labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.capsule).buttonRepeatBehavior(.enabled)
+            icon16("删除", systemImage: "delete.left", action: delete)
+                .labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.capsule)
                 .padding(10)
         }
-        .clipShape(.rect(cornerRadius: 28))
-        .background(.page.opacity(0.4), in: .rect(cornerRadius: 28))
-        .aweMaterial(.regular, in: .rect(cornerRadius: 28))
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .background(.page.opacity(0.4), in: RoundedRectangle(cornerRadius: 28))
+        .aweMaterial(.regular, in: RoundedRectangle(cornerRadius: 28))
         .onAppear { Emoticons.shared.loadIfNeeded() }
     }
 }
@@ -173,7 +176,8 @@ struct EmoticonGrid: View {
 private struct EmoticonImage: View {
     let url: URL
     @State private var image: UIImage?
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Group { if let i = image ?? ImageStore.shared.cached(url, pixels: 96) { Image(uiImage: i).resizable().scaledToFit() } else { Color.clear } }
             .task(id: url) { image = await ImageStore.shared.image(url, pixels: 96) }
     }

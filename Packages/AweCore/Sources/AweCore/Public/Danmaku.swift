@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import Observation
+import Perception
 
 @MainActor
-@Observable
+@Perceptible
 public final class DanmakuSettings {
     /// 弹幕颜色：取色器选的单色，或随机一条一色、彩虹渐变
     public enum Tint: Equatable, Sendable {
@@ -73,24 +73,24 @@ public final class DanmakuSettings {
 
 /// 一条视频的弹幕。看到哪里拉到哪里：接口一次给半分钟左右，快播到头了再要下一段。
 @MainActor
-@Observable
+@Perceptible
 final class DanmakuTrack {
     private(set) var items: [DYDanmaku] = []
     /// 自己刚发的，不去重也不限流
-    @ObservationIgnored private(set) var own: Set<String> = []
-    @ObservationIgnored private let id: String
-    @ObservationIgnored private let length: Double
-    @ObservationIgnored private var covered: [ClosedRange<Double>] = []
-    @ObservationIgnored private var loading = false
-    @ObservationIgnored private var notBefore = Date.distantPast
-    @ObservationIgnored private var failures = 0
+    @PerceptionIgnored private(set) var own: Set<String> = []
+    @PerceptionIgnored private let id: String
+    @PerceptionIgnored private let length: Double
+    @PerceptionIgnored private var covered: [ClosedRange<Double>] = []
+    @PerceptionIgnored private var loading = false
+    @PerceptionIgnored private var notBefore = Date.distantPast
+    @PerceptionIgnored private var failures = 0
 
     init(_ post: Post) { id = post.id; length = max(post.duration, 15) }
 
     // MARK: 直播
 
     /// 直播没有进度，用进房后过了多久当时间
-    @ObservationIgnored private let started = Date.now
+    @PerceptionIgnored private let started = Date.now
     var elapsed: Double { Date.now.timeIntervalSince(started) }
     init(live room: LiveRoom) { id = room.id; length = 0 }
 

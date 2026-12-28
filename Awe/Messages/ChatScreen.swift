@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -16,7 +17,8 @@ struct ChatScreen: View {
 
     init(_ c: Conversation) { _chat = State(initialValue: Chat(c)) }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let list = chat.messages
         ScrollView {
             LazyVStack(spacing: 0) {
@@ -33,16 +35,16 @@ struct ChatScreen: View {
                 }
             }
             .padding(.horizontal, 12).padding(.bottom, 8)
-            .animation(.smooth(duration: 0.28), value: list.last?.id)
+            .animation(.smooth16(duration: 0.28), value: list.last?.id)
         }
-        .defaultScrollAnchor(.bottom)
+
 
         .scrollDismissesKeyboard(.interactively)
 
         .overlay {
             if list.isEmpty {
                 if let e = chat.error {
-                    ContentUnavailableView { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
+                    Empty16 { Label("无法加载", systemImage: "wifi.exclamationmark") } description: { Text(e) } actions: {
                         Button(chat.needsLogin ? "登录" : "重试") { if chat.needsLogin { router.showsLogin = true } else { tries += 1 } }.buttonStyle(.bordered)
                     }
                 }
@@ -70,10 +72,10 @@ struct ChatScreen: View {
                 }
             }
             if let peer = chat.conversation.peer {
-                ToolbarItem(placement: .topBarTrailing) { Button("主页", systemImage: "person") { router.open(.author(peer)) } }
+                ToolbarItem(placement: .navigationBarTrailing) { icon16("主页", systemImage: "person") { router.open(.author(peer)) } }
             }
         }
-        .onChange(of: draft.isFocused) { _, on in if on { chat.composeBegan() } }
+        .change16(of: draft.isFocused) { _, on in if on { chat.composeBegan() } }
         .task(id: "\(tries)|\(client.generation)") { await chat.run() }
         .fullScreenCover(item: $picture) { PictureViewer(url: $0.url, key: $0.key, data: $0.data) }
     }
@@ -90,8 +92,8 @@ struct ChatScreen: View {
                     if showsSender, let s = m.sender { Text(s.name).font(.caption).foregroundStyle(.secondary).padding(.leading, 2) }
                     bubble(m)
                         .contextMenu {
-                            if case .text(let t) = m.body { Button("拷贝", systemImage: "doc.on.doc") { UIPasteboard.general.string = t } }
-                            Button("删除", systemImage: "trash", role: .destructive) {
+                            if case .text(let t) = m.body { icon16("拷贝", systemImage: "doc.on.doc") { UIPasteboard.general.string = t } }
+                            icon16("删除", systemImage: "trash", role: .destructive) {
                                 Task { do { try await chat.delete(m) } catch { router.handle(error) } }
                             }
                         }
@@ -121,7 +123,7 @@ struct ChatScreen: View {
         switch m.state {
         case .sending: ProgressView().controlSize(.small).padding(.bottom, 10)
         case .failed:
-            Button("重新发送", systemImage: "exclamationmark.circle.fill") { if Features.sendingEnabled { chat.retry(m) } else { router.say(Features.sendingNote) } }
+            icon16("重新发送", systemImage: "exclamationmark.circle.fill") { if Features.sendingEnabled { chat.retry(m) } else { router.say(Features.sendingNote) } }
                 .labelStyle(.iconOnly).foregroundStyle(.red).buttonStyle(.plain).frame(width: 32, height: 40)
         case .unconfirmed: Text("未确认").font(.caption2).foregroundStyle(.secondary).padding(.bottom, 12)
         case .sent: EmptyView()
@@ -134,7 +136,7 @@ struct ChatScreen: View {
         case .unsupported: words("暂不支持显示这条消息", m.isMine).opacity(0.6)
         case .system: EmptyView()
         case .sticker(let url, let aspect):
-            RemoteImage(url: url, pixels: 400).frame(width: 110 * min(aspect, 1.4), height: 110).clipShape(.rect(cornerRadius: 14))
+            RemoteImage(url: url, pixels: 400).frame(width: 110 * min(aspect, 1.4), height: 110).clipShape(RoundedRectangle(cornerRadius: 14))
         case .image(let url, let key, let aspect):
             let w = aspect >= 1 ? 220 : max(220 * aspect, 110), h = min(w / aspect, 280)
             let mine = chat.localImage(m)
@@ -142,7 +144,7 @@ struct ChatScreen: View {
                 Group {
                     if let mine, let i = UIImage(data: mine) { Image(uiImage: i).resizable().scaledToFill() } else { RemoteImage(url: url, pixels: 800, key: key) }
                 }
-                .frame(width: w, height: h).clipShape(.rect(cornerRadius: 20)).contentShape(.rect(cornerRadius: 20))
+                .frame(width: w, height: h).clipShape(RoundedRectangle(cornerRadius: 20)).contentShape(RoundedRectangle(cornerRadius: 20))
             }
             .buttonStyle(.plain)
         case .post(let id, let cover, let title, let author, let aspect):
@@ -152,10 +154,10 @@ struct ChatScreen: View {
                     RemoteImage(url: cover, pixels: 700)
                         .frame(width: w, height: min(w / min(max(aspect, 0.5625), 2), 250))
                         .overlay { Image(systemName: "play.fill").font(.title2).foregroundStyle(.white).shadow(color: .black.opacity(0.4), radius: 6) }
-                        .clipShape(.rect(cornerRadius: 20))
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
                     if !title.isEmpty { Text(title).font(.footnote).foregroundStyle(.secondary).lineLimit(2).padding(.horizontal, 6).frame(width: w, alignment: .leading) }
                 }
-                .contentShape(.rect)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(author)的作品：\(title)")
@@ -166,7 +168,7 @@ struct ChatScreen: View {
         RichText(t, size: 21).font(.body)
             .foregroundStyle(mine ? .page : .primary)
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(mine ? .ink : .primary.opacity(0.08), in: .rect(cornerRadius: 20, style: .continuous))
+            .background(mine ? .ink : .primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

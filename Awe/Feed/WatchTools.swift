@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -16,7 +17,8 @@ struct WatchTools: View {
     @Environment(AweClient.self) private var client
     @Environment(Router.self) private var router
 
-    var body: some View { ToolStrip(items: items, press: press, namesOnRight: namesOnRight, room: room, opensUp: opensUp, isOpen: $isOpen, onShow: onShow) }
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View { ToolStrip(items: items, press: press, namesOnRight: namesOnRight, room: room, opensUp: opensUp, isOpen: $isOpen, onShow: onShow) }
 
     private var items: [ToolItem] {
         let search = ToolItem(title: "搜索", symbol: "magnifyingglass", action: .run { router.open(.search) })

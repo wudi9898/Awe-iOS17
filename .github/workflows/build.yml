@@ -1,4 +1,4 @@
-name: iOS 17
+name: iOS 16
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -22,11 +22,11 @@ jobs:
           scripts/build-ipa.sh
           unzip -q build/Awe.ipa -d build/test
           app=build/test/Payload/Awe.app
-          test "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = 17.0
+          test "$(plutil -extract MinimumOSVersion raw "$app/Info.plist")" = 16.0
           xcrun vtool -show-build "$app/Awe" | tee build/version.txt
-          grep -Eq 'minos 17\.0$' build/version.txt
+          grep -Eq 'minos 16\.0$' build/version.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Awe-1.1.1-iOS17-B7
+          name: Awe-1.1.1-iOS16-B8
           path: build/Awe.ipa
           if-no-files-found: error

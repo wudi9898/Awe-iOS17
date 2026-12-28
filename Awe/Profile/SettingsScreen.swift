@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -12,7 +13,8 @@ struct SettingsScreen: View {
     @AppStorage(Appearance.key) private var appearance = 0
     @AppStorage("play.autonext") private var autoNext = false
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Form {
             Group {
                 Section {
@@ -26,7 +28,7 @@ struct SettingsScreen: View {
                         Text("App").tag(FeedSource.app)
                         Text("Web").tag(FeedSource.web)
                     }
-                    .onChange(of: source) { _, s in
+                    .change16(of: source) { _, s in
                         FeedSource.current = s
                         Resume.clear()
                         // 正在看的这条照常放，后面的换掉
@@ -76,16 +78,16 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder private var danmaku: some View {
-        @Bindable var s = DanmakuSettings.shared
+        @Perception.Bindable var s = DanmakuSettings.shared
         Section {
-            Toggle("弹幕", isOn: $s.isOn.animation(.smooth)).tint(.green)
+            Toggle("弹幕", isOn: $s.isOn.animation(.smooth16)).tint(.green)
             if s.isOn { DanmakuOptions() }
         }
     }
 
     private func picker(_ title: String, _ value: Binding<Quality>, _ save: @escaping (Quality) -> Void) -> some View {
         Picker(title, selection: value) { ForEach(QualityPreference.choices, id: \.self) { Text($0.title).tag($0) } }
-            .onChange(of: value.wrappedValue) { _, q in save(q) }
+            .change16(of: value.wrappedValue) { _, q in save(q) }
     }
 
     private func measure() async { cache = await Task.detached { AweClient.cacheBytes() }.value }
@@ -93,7 +95,8 @@ struct SettingsScreen: View {
 
 struct LicensesScreen: View {
     private let texts = ["NOTICE", "LICENSE"].map { Bundle.main.url(forResource: $0, withExtension: nil).flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "" }
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) { ForEach(texts, id: \.self) { Text($0) } }
                 .font(.footnote).frame(maxWidth: .infinity, alignment: .leading).padding()
@@ -106,8 +109,9 @@ struct LicensesScreen: View {
 /// 频道的顺序和开关
 private struct StreamSettings: View {
     @Environment(Router.self) private var router
-    var body: some View {
-        @Bindable var order = StreamOrder.shared
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
+        @Perception.Bindable var order = StreamOrder.shared
         List {
             Section {
                 ForEach($order.all, id: \.self, editActions: .move) { $s in
@@ -124,6 +128,6 @@ private struct StreamSettings: View {
         }
         .navigationTitle("频道")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: order.shown) { _, shown in if !shown.contains(router.stream) { router.stream = order.first } }
+        .change16(of: order.shown) { _, shown in if !shown.contains(router.stream) { router.stream = order.first } }
     }
 }

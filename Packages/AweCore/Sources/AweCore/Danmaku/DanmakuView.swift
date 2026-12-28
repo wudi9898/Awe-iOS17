@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QuartzCore
 import UIKit
-import Observation
+import Perception
 
 /// 滚动弹幕。实时调度：只管此刻在屏上的，每条出场后起点和速度就定死，位置由视频时间算出来。
 ///
@@ -89,7 +89,7 @@ public final class DanmakuView: UIView {
     private func observeSettings17() {
         watchRevision &+= 1
         let revision = watchRevision
-        withObservationTracking {
+        withPerceptionTracking {
             applySettings17()
         } onChange: { [weak self] in
             Task { @MainActor in

@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -10,7 +11,8 @@ struct SignOutButton: View {
     @State private var isLeaving = false
     @State private var failure: String?
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button(role: .destructive) { asks = true } label: { ZStack { if isLeaving { ProgressView() } else { Text("退出登录") } }.frame(maxWidth: .infinity) }
             .disabled(isLeaving)
             .confirmationDialog("退出登录？", isPresented: $asks, titleVisibility: .visible) {

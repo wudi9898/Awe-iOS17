@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
@@ -5,7 +6,7 @@ import SwiftUI
 /// 不用它的 API：没登录一小时只给 60 次，按出口 IP 算，同一个运营商出口、同一个代理的人共用，用完就什么都拿不到。
 /// 版本、日期、日志、安装包都从普通网页拿，没有次数限制
 @MainActor
-@Observable
+@Perceptible
 final class Updater {
     static let shared = Updater()
 
@@ -27,7 +28,7 @@ final class Updater {
     var hasNews: Bool { latest != nil && latest != seen }
     func markSeen() { seen = latest }
 
-    @ObservationIgnored private let session: URLSession = {
+    @PerceptionIgnored private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 15
         return URLSession(configuration: c, delegate: StaysPut(), delegateQueue: nil)
@@ -107,5 +108,6 @@ final class Updater {
 /// 特别小的一颗红点
 struct NewsDot: View {
     static let size: CGFloat = 5
-    var body: some View { Circle().fill(Color.brand).frame(width: Self.size, height: Self.size) }
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View { Circle().fill(Color.brand).frame(width: Self.size, height: Self.size) }
 }

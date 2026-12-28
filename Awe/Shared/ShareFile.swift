@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
@@ -10,7 +11,8 @@ struct ShareFileButton: View {
     @State private var isWorking = false
     @State private var ready: URL?
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button {
             guard !isWorking else { return }
             isWorking = true
@@ -18,10 +20,10 @@ struct ShareFileButton: View {
                 do { ready = try await make() } catch { isWorking = false; router.handle(error) }
             }
         } label: {
-            HStack { Text(title); Spacer(); if isWorking { ProgressView() } }.contentShape(.rect)
+            HStack { Text(title); Spacer(); if isWorking { ProgressView() } }.contentShape(Rectangle())
         }
         .background { SharePresenter(file: $ready) { isWorking = false } }
-        .sensoryFeedback(.selection, trigger: isWorking) { _, on in on }
+        .feedback16(.selection, trigger: isWorking) { _, on in on }
     }
 }
 

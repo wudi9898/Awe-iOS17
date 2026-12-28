@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import Observation
+import Perception
 
 /// 搜过的词，只存在本机
 @MainActor
-@Observable
+@Perceptible
 public final class SearchHistory {
     public static let shared = SearchHistory()
     public private(set) var words: [String]

@@ -15,7 +15,7 @@ final class DYLiveFLV: NSObject, URLSessionDataDelegate, @unchecked Sendable {
 
     // 以下全部只在 queue 上碰
     private let queue = DispatchQueue(label: "awe.live", qos: .userInitiated)
-    private let video: AVSampleBufferVideoRenderer
+    private let video: AVSampleBufferDisplayLayer
     private let audio = AVSampleBufferAudioRenderer()
     private let sync = AVSampleBufferRenderSynchronizer()
     private var session: URLSession?
@@ -48,7 +48,7 @@ final class DYLiveFLV: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private static let startBuffer = 0.8, maxLag = 4.0
 
     override init() {
-        video = layer.sampleBufferRenderer
+        video = layer
         super.init()
         layer.videoGravity = .resizeAspectFill
         sync.addRenderer(video)
@@ -80,7 +80,7 @@ final class DYLiveFLV: NSObject, URLSessionDataDelegate, @unchecked Sendable {
             session?.invalidateAndCancel()
             session = nil
             sync.setRate(0, time: .zero)
-            video.flush(removingDisplayedImage: true) {}
+            video.flushAndRemoveImage()
             audio.flush()
         }
     }

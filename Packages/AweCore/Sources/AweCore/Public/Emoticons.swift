@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import Observation
+import Perception
 
 /// 抖音自带的表情：正文里写成 [捂脸] 这样的代码，这里查它对应的图片。
 /// 用的是抖音 App 自己下载的那个表情包，图片都存在本地
 @MainActor
-@Observable
+@Perceptible
 public final class Emoticons {
     public struct Item: Identifiable, Sendable {
         public let code: String
@@ -17,7 +17,7 @@ public final class Emoticons {
     /// 按抖音自己的顺序，给表情面板用
     public private(set) var items: [Item] = []
     public private(set) var urls: [String: URL] = [:]
-    @ObservationIgnored private var loading: Task<Void, Never>?
+    @PerceptionIgnored private var loading: Task<Void, Never>?
     private static let checked = "emoticons.checked"
 
     private init() { if let p = EmoticonPack.saved { fill(p) } }

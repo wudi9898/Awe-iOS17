@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -107,16 +108,17 @@ extension Float {
 struct SpeedLabel: View {
     let speed: Float
     let locks: Bool
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 8) {
-            Image(systemName: locks ? "lock.fill" : "forward.fill").font(.footnote).contentTransition(.symbolEffect(.replace))
+            Image(systemName: locks ? "lock.fill" : "forward.fill").font(.footnote)
                 .frame(width: 20)
-            Text(speed.speed).font(.title3.weight(.semibold)).monospacedDigit().contentTransition(.numericText(value: Double(speed)))
+            Text(speed.speed).font(.title3.weight(.semibold)).monospacedDigit().contentTransition(.identity)
             Text(locks ? "松手后保持" : "左右换挡，下滑锁定").font(.footnote).foregroundStyle(.white.opacity(0.65)).contentTransition(.opacity)
         }
         .foregroundStyle(.white)
-        .animation(.snappy(duration: 0.18), value: speed)
-        .animation(.snappy(duration: 0.18), value: locks)
+        .animation(.snappy16(duration: 0.18), value: speed)
+        .animation(.snappy16(duration: 0.18), value: locks)
         .accessibilityElement(children: .combine)
     }
 }

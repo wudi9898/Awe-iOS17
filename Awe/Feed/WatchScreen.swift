@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -63,8 +64,10 @@ struct WatchScreen: View {
     /// 底下那一条离屏幕底边多远，让开系统的横杠。键盘出来时跟着上去
     private static func barBottom(_ safe: EdgeInsets) -> CGFloat { safe.bottom > 60 ? safe.bottom + 8 : max(safe.bottom - 12, 12) }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         GeometryReader { geo in
+            WithPerceptionTracking {
             let safe = geo.safeAreaInsets, full = geo.size.height + safe.top + safe.bottom
             // 展开的 Duo 和 iPad 够宽，面板停在视频旁边；窄屏从底下长上来
             let isWide = (geo.size.width >= 744 || (geo.size.width >= 640 && geo.size.width > geo.size.height)) && !theater
@@ -117,7 +120,7 @@ struct WatchScreen: View {
                         }
                         if post.isGallery, !docks, !isClean { PageBar(clock: model.pool.clock).padding(.horizontal, 16).allowsHitTesting(false) }
                         if writes {
-                            DanmakuBar { try await model.pool.sendDanmaku($0) } close: { withAnimation(.smooth(duration: 0.3)) { writes = false } }
+                            DanmakuBar { try await model.pool.sendDanmaku($0) } close: { withAnimation(.smooth16(duration: 0.3)) { writes = false } }
                                 .transition(.blurReplace)
                         } else if isWide {
                             dock(post, isOpen: docks, height: full - safe.top - 8 - Self.barBottom(safe))
@@ -134,8 +137,8 @@ struct WatchScreen: View {
                             .transition(.blurReplace)
                         }
                     }
-                    .animation(.smooth(duration: 0.25), value: post.id)
-                    .animation(.smooth(duration: 0.2), value: scrub == nil)
+                    .animation(.smooth16(duration: 0.25), value: post.id)
+                    .animation(.smooth16(duration: 0.2), value: scrub == nil)
                         // 竖屏视频两边空着的时候，玻璃条收在画面里面
                         .frame(maxWidth: isWide ? docks ? Self.sideWidth : 340 : barWidth(media, in: box.width - strip), alignment: .leading)
                         .padding(.horizontal, 12)
@@ -147,7 +150,7 @@ struct WatchScreen: View {
                         // 下限写 0，尺寸就只跟屏幕走。不然展开的面板比安全区高，整层会被它撑住，画面铺不到屏幕底
                         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: isWide ? .bottomLeading : .bottom)
                         .opacity(sheetHeight > 40 || isSwiping ? 0 : 1)
-                        .animation(.smooth(duration: 0.2), value: sheetHeight > 40 || isSwiping)
+                        .animation(.smooth16(duration: 0.2), value: sheetHeight > 40 || isSwiping)
                 }
                 // 玻璃条被面板盖住，或者在半折的另一半时，图集的进度留在图下面
                 if fold != nil || below > 40 || docks, model.current?.isGallery == true {
@@ -168,8 +171,8 @@ struct WatchScreen: View {
                         .transition(.opacity)
                 }
               }
-              .animation(.smooth(duration: 0.2), value: model.pool.boost == nil)
-              .sensoryFeedback(trigger: model.pool.boost != nil) { was, now in now && !was ? .impact(weight: .medium, intensity: 0.9) : nil }
+              .animation(.smooth16(duration: 0.2), value: model.pool.boost == nil)
+              .feedback16(trigger: model.pool.boost != nil) { was, now in now && !was ? .impact(weight: .medium, intensity: 0.9) : nil }
               .background(SpeedHold(pool: model.pool, locks: $locksSpeed, width: width,
                                  wheel: WheelHold(began: { wheelBegan($0, width: width, full: full) },
                                                   moved: { wheelMoved($0) }, ended: wheelEnded)) {
@@ -184,18 +187,18 @@ struct WatchScreen: View {
                   if let y = qualityAt, let post = model.current {
                       QualityPicker(width: width, y: y, levels: [.auto] + post.qualities,
                                     current: model.pool.clock.pendingQuality ?? model.pool.clock.quality,
-                                    pick: { model.pool.setQuality($0); withAnimation(.smooth(duration: 0.2)) { qualityAt = nil } },
-                                    dismiss: { withAnimation(.smooth(duration: 0.2)) { qualityAt = nil } })
+                                    pick: { model.pool.setQuality($0); withAnimation(.smooth16(duration: 0.2)) { qualityAt = nil } },
+                                    dismiss: { withAnimation(.smooth16(duration: 0.2)) { qualityAt = nil } })
                           .transition(.opacity)
                   }
               }
-              .animation(.smooth(duration: 0.2), value: qualityAt)
-              .sensoryFeedback(.selection, trigger: wheelMain)
+              .animation(.smooth16(duration: 0.2), value: qualityAt)
+              .feedback16(.selection, trigger: wheelMain)
               if let fold, let post = model.current {
                   deck(post, in: fold.second, trailing: fold.isTabletop ? 0 : safe.trailing, holdsControls: fold.isTabletop,
                        bottom: max(min(safe.bottom, 40) - 12, 12))
                       // 工具条开着时，点评论这边也是先收起它
-                      .overlay { if showsTools { Color.clear.contentShape(.rect).onTapGesture { showsTools = false } } }
+                      .overlay { if showsTools { Color.clear.contentShape(Rectangle()).onTapGesture { showsTools = false } } }
                   if !fold.isTabletop {
                       // 当书拿：进度和前后翻放左页底下，和右页的输入框在一条线上。作者和文案右页里有，这里不重复
                       controls(post).padding(.horizontal, 16)
@@ -250,7 +253,7 @@ struct WatchScreen: View {
               }
               // 全屏观看：铺满+弹幕，点一下出退出和进度
               if theater, let post = model.current {
-                  Color.clear.contentShape(.rect).ignoresSafeArea().onTapGesture { toggleTheaterBar() }
+                  Color.clear.contentShape(Rectangle()).ignoresSafeArea().onTapGesture { toggleTheaterBar() }
                   if theaterBar {
                       Button(action: leaveTheater) {
                           Image(systemName: "chevron.down")
@@ -271,10 +274,10 @@ struct WatchScreen: View {
               }
             }
             // 转屏、折叠以后按钮换了地方
-            .onChange(of: geo.frame(in: .global)) { showsTools = false }
-            .onChange(of: geo.size.width > geo.size.height) { _, land in rotated(landscape: land) }
-            .onChange(of: fold != nil) { _, on in if on { isClean = false } }
-            .coordinateSpace(.named("watch"))
+            .change16(of: geo.frame(in: .global)) { showsTools = false }
+            .change16(of: geo.size.width > geo.size.height) { _, land in rotated(landscape: land) }
+            .change16(of: fold != nil) { _, on in if on { isClean = false } }
+            .coordinateSpace(name: "watch")
             .ignoresSafeArea()
             // 图文笔记：宽屏上一打开正文和评论就在旁边
             .onAppear { if model.opensDetail, isWide, fold == nil { showsPanel = true }; syncAllow() }
@@ -291,11 +294,12 @@ struct WatchScreen: View {
                         .preferredColorScheme(.dark)
                         .quietSheet(dim: 0.28)
                         // 拉到全屏也不让系统在后面加黑，和半屏时一样透
-                        .presentationBackgroundInteraction(.enabled)
-                        .presentationContentInteraction(.scrolls)
+
+
 
                         .background { SheetClosing { closePanel() } }
                 }
+            }
             }
         }
         .background(Color(AmbientView.base))
@@ -312,11 +316,11 @@ struct WatchScreen: View {
             // 侧边最多两颗：私信有未读，一直看得见；别的都在工具里
             if hasStrip, !isClean, !theater {
                 if isMain {
-                    ToolbarItem(placement: .topBarTrailing) { Button("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread) }
+                    ToolbarItem(placement: .navigationBarTrailing) { icon16("消息", systemImage: "bubble") { router.open(.messages) }.badge(router.allUnread) }
                 } else {
-                    ToolbarItem(placement: .topBarLeading) { Button("返回", systemImage: "chevron.backward", action: router.back) }
+                    ToolbarItem(placement: .navigationBarLeading) { icon16("返回", systemImage: "chevron.backward", action: router.back) }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: press.tap) {
                         Label {
                             Text(isToolsUp ? "收起工具" : "工具")
@@ -333,44 +337,39 @@ struct WatchScreen: View {
             await model.loadIfNeeded()
         }
         .background { BarPress(press: press).ignoresSafeArea() }
-        .onChange(of: ObjectIdentifier(model)) {
+        .change16(of: ObjectIdentifier(model)) {
             // 换了一条流
             showsPanel = false; showsTools = false; writes = false; readsAll = false; scrub = nil; isClean = false
         }
-        .onChange(of: isFront) { _, front in
+        .change16(of: isFront) { _, front in
             if !front {
                 showsPanel = false; showsTools = false; writes = false
                 if theater { leaveTheater() } else { Orientation.shared.backToPortrait() }
             }
             syncAllow()
         }
-        .onChange(of: model.current?.id) { writes = false; readsAll = false; showsTools = false; isZoomed = false; if !theater { syncAllow() } }
+        .change16(of: model.current?.id) { writes = false; readsAll = false; showsTools = false; isZoomed = false; if !theater { syncAllow() } }
         .onDisappear { if isFront { Orientation.shared.backToPortrait() } }
-        .onChange(of: showsPanel) { _, on in if on { showsTools = false } else { closePanel() } }
+        .change16(of: showsPanel) { _, on in if on { showsTools = false } else { closePanel() } }
     }
 
     /// 主要的四条流横着排，一次划一条；别的地方点进来的就这一条
     @ViewBuilder private func pages(@ViewBuilder _ page: @escaping (FeedModel, Bool) -> some View) -> some View {
         if isMain {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(StreamOrder.shared.shown, id: \.self) { s in
-                        let m = router.model(s)
-                        ZStack {
-                            Color(AmbientView.base).onTapGesture { showsTools = false }
-                            if !m.posts.isEmpty { page(m, s == router.stream) } else if s != router.stream { ProgressView().controlSize(.large) }
-                        }
-                        .containerRelativeFrame([.horizontal, .vertical])
-                        // 露出来就先拉好。还不知道在哪个城市的不在这里问
-                        .task { if s != .nearby || Locator.shared.city != nil { await m.loadIfNeeded() } }
+            TabView(selection: Binding(get: { router.stream }, set: { s in if isFront { router.stream = s } })) {
+                ForEach(StreamOrder.shared.shown, id: \.self) { s in
+                    let m = router.model(s)
+                    ZStack {
+                        Color(AmbientView.base).onTapGesture { showsTools = false }
+                        if !m.posts.isEmpty { page(m, s == router.stream) } else if s != router.stream { ProgressView().controlSize(.large) }
                     }
+                    .background(PagerLock16(locked: showsPanel || writes || showsTools || isClean))
+                    // 露出来就先拉好。还不知道在哪个城市的不在这里问
+                    .task { if s != .nearby || Locator.shared.city != nil { await m.loadIfNeeded() } }
+                    .tag(s)
                 }
-                .scrollTargetLayout()
             }
-            .scrollTargetBehavior(.paging)
-            .scrollPosition(id: Binding(get: { router.stream }, set: { if let s = $0, isFront { router.stream = s } }))
-            .scrollIndicators(.hidden)
-            .scrollDisabled(showsPanel || writes || showsTools || isClean)
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .simultaneousGesture(DragGesture().onChanged { v in
                 if abs(v.translation.width) > abs(v.translation.height) { isSwiping = true }
             }.onEnded { v in
@@ -382,7 +381,7 @@ struct WatchScreen: View {
         }
     }
 
-    private static let shrink = Animation.spring(duration: 0.36, bounce: 0.14)
+    private static let shrink = Animation.spring16(duration: 0.36, bounce: 0.14)
     private var clean: GlassBar.Clean? {
         guard isClean else { return nil }
         return .init(isZoomed: isZoomed) { withAnimation(Self.shrink) { isClean = false } } restore: { model.onUnzoom?() }
@@ -395,7 +394,7 @@ struct WatchScreen: View {
         return ZStack(alignment: .topLeading) {
             if isOpen {
                 // 一开始就按最终大小排好，长的过程里不重排
-                PostPanel(post: post, model: model, isDocked: true) { withAnimation(.smooth(duration: 0.4)) { showsPanel = false } }
+                PostPanel(post: post, model: model, isDocked: true) { withAnimation(.smooth16(duration: 0.4)) { showsPanel = false } }
                     .frame(width: Self.sideWidth, height: height)
                     .transition(.opacity)
             } else {
@@ -425,7 +424,7 @@ struct WatchScreen: View {
     private func controls(_ post: Post) -> some View {
         HStack(spacing: 10) {
             if writes {
-                DanmakuBar { try await model.pool.sendDanmaku($0) } close: { withAnimation(.smooth(duration: 0.3)) { writes = false } }
+                DanmakuBar { try await model.pool.sendDanmaku($0) } close: { withAnimation(.smooth16(duration: 0.3)) { writes = false } }
             } else {
                 if !post.isGallery, post.live == nil { DanmakuSwitch(write: write).padding(.trailing, -20) }
                 GlassBar(post: post, model: model, isCompact: true, locksSpeed: locksSpeed, scrub: $scrub) {}
@@ -436,7 +435,7 @@ struct WatchScreen: View {
     }
 
     private func step(_ name: String, _ symbol: String, _ by: Int) -> some View {
-        Button(name, systemImage: symbol) { model.onStep?(by) }
+        icon16(name, systemImage: symbol) { model.onStep?(by) }
             .labelStyle(.iconOnly).font(.system(size: 16, weight: .semibold)).buttonStyle(.plain)
             .frame(width: 44, height: 44).contentShape(.circle)
             .aweMaterial(.regular, in: .circle)
@@ -481,7 +480,7 @@ struct WatchScreen: View {
         guard let post = model.current, let m else { return }
         // 清晰度：松手后弹档位条让你选；其余直接执行
         if m == 0, !post.qualities.isEmpty {
-            withAnimation(.smooth(duration: 0.2)) { qualityAt = center?.y }
+            withAnimation(.smooth16(duration: 0.2)) { qualityAt = center?.y }
             return
         }
         let petals = wheelPetals(post)
@@ -495,7 +494,7 @@ struct WatchScreen: View {
 
     private func opened(_ post: Post) {
         isClosing = false
-        if let room = post.live { router.open(.live(room, "panel", glass)) } else { withAnimation(.smooth(duration: 0.4)) { showsPanel = true } }
+        if let room = post.live { router.open(.live(room, "panel", glass)) } else { withAnimation(.smooth16(duration: 0.4)) { showsPanel = true } }
     }
 
     /// 面板收起来，玻璃条变成输入框
@@ -504,16 +503,16 @@ struct WatchScreen: View {
         DanmakuSettings.shared.isOn = true
         client.composeBegan()
         showsPanel = false
-        withAnimation(.smooth(duration: 0.3)) { writes = true }
+        withAnimation(.smooth16(duration: 0.3)) { writes = true }
     }
 
     private func tapped(_ post: Post, at point: CGPoint) -> Bool {
         if showsTools { showsTools = false; return true }
         if isClean { return false }
-        if writes { withAnimation(.smooth(duration: 0.3)) { writes = false }; return true }
-        if showsPanel { withAnimation(.smooth(duration: 0.4)) { showsPanel = false }; return true }
+        if writes { withAnimation(.smooth16(duration: 0.3)) { writes = false }; return true }
+        if showsPanel { withAnimation(.smooth16(duration: 0.4)) { showsPanel = false }; return true }
         if let room = post.live { router.open(.live(room, "panel", glass)); return true }
-        if captionHit.contains(point) { withAnimation(.smooth(duration: 0.3)) { readsAll.toggle() }; return true }
+        if captionHit.contains(point) { withAnimation(.smooth16(duration: 0.3)) { readsAll.toggle() }; return true }
         return false
     }
 
@@ -566,16 +565,16 @@ struct WatchScreen: View {
     }
 
     private func toggleTheaterBar() {
-        if theaterBar { theaterHideTask?.cancel(); withAnimation(.smooth(duration: 0.3)) { theaterBar = false } }
+        if theaterBar { theaterHideTask?.cancel(); withAnimation(.smooth16(duration: 0.3)) { theaterBar = false } }
         else { revealTheaterBar() }
     }
 
     private func revealTheaterBar() {
         theaterHideTask?.cancel()
-        withAnimation(.smooth(duration: 0.25)) { theaterBar = true }
+        withAnimation(.smooth16(duration: 0.25)) { theaterBar = true }
         theaterHideTask = Task {
             try? await Task.sleep(for: .seconds(3.5))
-            if !Task.isCancelled { withAnimation(.smooth(duration: 0.3)) { theaterBar = false } }
+            if !Task.isCancelled { withAnimation(.smooth16(duration: 0.3)) { theaterBar = false } }
         }
     }
 

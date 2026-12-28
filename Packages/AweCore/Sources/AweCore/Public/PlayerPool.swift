@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AVFoundation
-import Observation
+import Perception
 import UIKit
 
 /// 当前这条的播放状态。只有进度条读它，别的界面不跟着刷新。
 @MainActor
-@Observable
+@Perceptible
 public final class PlaybackClock {
     public internal(set) var time: Double = 0
     public internal(set) var duration: Double = 0
@@ -33,7 +33,7 @@ public protocol PlayerSurface: AnyObject {
 /// 固定三个播放器轮流用：上一条、当前条、下一条。刷再多也不新建，内存不涨。
 /// 界面只跟着 `rate` 和 `boost` 刷新，别的都不算。
 @MainActor
-@Observable
+@Perceptible
 public final class PlayerPool {
     private final class Slot {
         var player = AVPlayer()
@@ -52,13 +52,13 @@ public final class PlayerPool {
     }
 
     public let clock = PlaybackClock()
-    @ObservationIgnored public private(set) var currentID: String?
+    @PerceptionIgnored public private(set) var currentID: String?
     /// 播完一遍时调用。返回 true 表示外面已经处理（听抖音在用），否则往下走
-    @ObservationIgnored public var onFinish: (() -> Bool)?
+    @PerceptionIgnored public var onFinish: (() -> Bool)?
     /// 看视频时播完一遍：开了自动播放就翻下一条，返回 true 表示翻了，否则循环播放
-    @ObservationIgnored public var onReachEnd: (() -> Bool)?
+    @PerceptionIgnored public var onReachEnd: (() -> Bool)?
     /// 用户暂停或继续了，画面上的播放标记跟着变
-    @ObservationIgnored public var onPause: ((Bool) -> Void)?
+    @PerceptionIgnored public var onPause: ((Bool) -> Void)?
     public var rate: Float = 1 { didSet { if rate != oldValue { rateChanged() } } }
     /// 长按加速时临时盖过 `rate`
     public var boost: Float? { didSet { if boost != oldValue { rateChanged() } } }
@@ -75,19 +75,19 @@ public final class PlayerPool {
     }
 
     private let slots = [Slot(), Slot(), Slot()]
-    @ObservationIgnored private var posts: [String: Post] = [:]
-    @ObservationIgnored private var tracks: [String: DanmakuTrack] = [:]
+    @PerceptionIgnored private var posts: [String: Post] = [:]
+    @PerceptionIgnored private var tracks: [String: DanmakuTrack] = [:]
     private let danmakuViews = NSMapTable<NSString, DanmakuView>.strongToWeakObjects()
-    @ObservationIgnored private lazy var slides = SlideShow(clock: clock)
+    @PerceptionIgnored private lazy var slides = SlideShow(clock: clock)
     private let galleries = NSMapTable<AnyObject, NSString>.weakToStrongObjects()
-    @ObservationIgnored private var positions: [String: Double] = [:]
-    @ObservationIgnored private var ticker: (AVPlayer, Any)?
-    @ObservationIgnored private var status: NSKeyValueObservation?
-    @ObservationIgnored private var switching: Task<Void, Never>?
-    @ObservationIgnored private var stalled: Task<Void, Never>?
+    @PerceptionIgnored private var positions: [String: Double] = [:]
+    @PerceptionIgnored private var ticker: (AVPlayer, Any)?
+    @PerceptionIgnored private var status: NSKeyValueObservation?
+    @PerceptionIgnored private var switching: Task<Void, Never>?
+    @PerceptionIgnored private var stalled: Task<Void, Never>?
     /// 流里的直播：同时只连当前这一间
-    @ObservationIgnored private lazy var live = LivePlayer()
-    @ObservationIgnored private var tuning: Task<Void, Never>?
+    @PerceptionIgnored private lazy var live = LivePlayer()
+    @PerceptionIgnored private var tuning: Task<Void, Never>?
     private func tune(_ room: LiveRoom?) {
         tuning?.cancel()
         tuning = nil
@@ -98,12 +98,12 @@ public final class PlayerPool {
             if !Task.isCancelled, let self, !self.suspended { await self.live.open(room) }
         }
     }
-    @ObservationIgnored private var userPaused = false
+    @PerceptionIgnored private var userPaused = false
     /// 界面不在前面（进了别的页、切到后台）
-    @ObservationIgnored private var isCovered = false
-    @ObservationIgnored private var suspended: Bool { isCovered && !listens }
+    @PerceptionIgnored private var isCovered = false
+    @PerceptionIgnored private var suspended: Bool { isCovered && !listens }
     /// 「听」的页面在前面：别的页盖住了、回了桌面都接着放
-    @ObservationIgnored public var listens = false {
+    @PerceptionIgnored public var listens = false {
         didSet {
             guard listens != oldValue else { return }
             if !listens { setAway(false) }
@@ -113,7 +113,7 @@ public final class PlayerPool {
         }
     }
     /// 听的时候一律用最低画质：画面就那么一块，高清下得慢，回了桌面会断断续续。记着是哪几条，回去看的时候改回来
-    @ObservationIgnored private var lightened: Set<String> = []
+    @PerceptionIgnored private var lightened: Set<String> = []
 
     private func lightest(_ post: Post) -> Int? {
         guard post.live == nil, !post.isGallery, post.qualities.count > 1, DYVideoQuality.override(for: post.id) == nil else { return nil }
@@ -545,9 +545,9 @@ public final class PlayerPool {
 
     // MARK: 回桌面接着听
 
-    @ObservationIgnored private var isAway = false
-    @ObservationIgnored private var pacing: Task<Void, Never>?
-    @ObservationIgnored private var rejoining: Task<Void, Never>?
+    @PerceptionIgnored private var isAway = false
+    @PerceptionIgnored private var pacing: Task<Void, Never>?
+    @PerceptionIgnored private var rejoining: Task<Void, Never>?
 
     /// 听着的时候回了桌面，或者回来了。系统会停掉只有画面的播放器，所以走的时候画面摘掉、声音自己走时间；
     /// 回来时画面追上声音，再一起走
@@ -633,8 +633,8 @@ public final class PlayerPool {
 
     // MARK: 进度
 
-    @ObservationIgnored private var isSeeking = false
-    @ObservationIgnored private var seekTarget: Double?
+    @PerceptionIgnored private var isSeeking = false
+    @PerceptionIgnored private var seekTarget: Double?
 
     /// 拖动中连续调用：上一次跳完才跳下一次，只追最新的位置
     public func scrub(to seconds: Double, final: Bool) {

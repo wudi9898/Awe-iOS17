@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -26,7 +27,8 @@ struct LoginScreen: View {
     private var digits: ClosedRange<Int> { area.code == "+86" ? 11...11 : 5...15 }
     private var phoneReady: Bool { digits.contains(phone.count) }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         ZStack {
             if !session.needsWeb { card }
             verificationHost
@@ -43,8 +45,8 @@ struct LoginScreen: View {
             try? await Task.sleep(for: .seconds(1.1))
             if !Task.isCancelled { dismiss() }
         }
-        .sensoryFeedback(.success, trigger: session.isSignedIn)
-        .sensoryFeedback(.impact, trigger: session.scan) { _, now in now != .waiting }
+        .feedback16(.success, trigger: session.isSignedIn)
+        .feedback16(.impact, trigger: session.scan) { _, now in now != .waiting }
     }
 
     @State private var verificationWaited = false
@@ -52,6 +54,7 @@ struct LoginScreen: View {
     /// 始终挂载同一个 WebHost，验证弹出时只改变尺寸和可见性。
     private var verificationHost: some View {
         GeometryReader { geo in
+            WithPerceptionTracking {
             VStack(spacing: 0) {
                 if session.needsWeb {
                     HStack {
@@ -78,6 +81,7 @@ struct LoginScreen: View {
                         .background(.regularMaterial)
                 }
             }
+            }
         }
         .task(id: session.needsWeb) {
             verificationWaited = false
@@ -93,10 +97,10 @@ struct LoginScreen: View {
             HStack(spacing: 4) {
                 Text(step == .code ? "输入验证码" : step == .qr ? "扫码登录" : "登录抖音").font(.title2.bold()).contentTransition(.opacity)
                 Spacer()
-                Button(step == .qr ? "手机号登录" : "扫码登录", systemImage: step == .qr ? "iphone" : "qrcode") { go(step == .qr ? .phone : .qr) }
+                icon16(step == .qr ? "手机号登录" : "扫码登录", systemImage: step == .qr ? "iphone" : "qrcode") { go(step == .qr ? .phone : .qr) }
                     .labelStyle(.iconOnly).font(.system(size: 19, weight: .medium)).buttonStyle(.plain)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 44, height: 44).contentShape(.rect).padding(.trailing, -10)
+
+                    .frame(width: 44, height: 44).contentShape(Rectangle()).padding(.trailing, -10)
             }
             switch step {
             case .phone: phoneStep.transition(.opacity)
@@ -129,7 +133,7 @@ struct LoginScreen: View {
                         Text(area.code).monospacedDigit()
                         Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
                     }
-                    .foregroundStyle(.secondary).frame(height: 54).contentShape(.rect)
+                    .foregroundStyle(.secondary).frame(height: 54).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("区号 \(area.name) \(area.code)")
@@ -137,7 +141,7 @@ struct LoginScreen: View {
                     AreaPicker(area: area) { areaID = $0.id; phone = String(phone.prefix(digits.upperBound)) }
                 }
                 TextField("手机号", text: $phone).keyboardType(.numberPad).textContentType(.telephoneNumber).focused($focused, equals: .phone)
-                    .onChange(of: phone) { _, v in
+                    .change16(of: phone) { _, v in
                         // 自动填充会带上区号和空格
                         let filled = Area.split(v, now: area)
                         if let a = filled?.0, a != area { areaID = a.id }
@@ -156,7 +160,7 @@ struct LoginScreen: View {
             field(canContinue: code.count >= 4) {
                 TextField("验证码", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode).focused($focused, equals: .code)
                     .monospacedDigit().tracking(code.isEmpty ? 0 : 4)
-                    .onChange(of: code) { old, v in
+                    .change16(of: code) { old, v in
                         let n = String(v.filter(\.isNumber).prefix(6))
                         if n != v { code = n; return }
                         // 填满六位，或者短信里的码一次填进来，就直接登录
@@ -190,9 +194,9 @@ struct LoginScreen: View {
                     else if session.isQRExpired { Image(systemName: "arrow.clockwise").font(.title2.weight(.semibold)).foregroundStyle(.black) }
                 }
                 .frame(width: 164, height: 164)
-                .background(.white, in: .rect(cornerRadius: 20))
-                .clipShape(.rect(cornerRadius: 20))
-                .contentShape(.rect(cornerRadius: 20))
+                .background(.white, in: RoundedRectangle(cornerRadius: 20))
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .contentShape(RoundedRectangle(cornerRadius: 20))
             }
             .buttonStyle(.plain)
             // 用 disabled 会把整块压灰
@@ -204,18 +208,18 @@ struct LoginScreen: View {
                 Text(qrDetail).font(.footnote).foregroundStyle(.secondary).contentTransition(.opacity)
                 if case .scanned = session.scan, !session.isSignedIn {
                     Button("重新扫码") { session.showQR(refresh: true) }
-                        .font(.footnote.weight(.medium)).buttonStyle(.plain).frame(minHeight: 32).contentShape(.rect)
+                        .font(.footnote.weight(.medium)).buttonStyle(.plain).frame(minHeight: 32).contentShape(Rectangle())
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.top, 14).padding(.bottom, 4)
-        .animation(.smooth(duration: 0.25), value: session.isRefreshingQR)
-        .animation(.smooth(duration: 0.3), value: session.scan)
-        .animation(.smooth(duration: 0.3), value: session.isSignedIn)
+        .animation(.smooth16(duration: 0.25), value: session.isRefreshingQR)
+        .animation(.smooth16(duration: 0.3), value: session.scan)
+        .animation(.smooth16(duration: 0.3), value: session.isSignedIn)
         // 过期了自己换，不用人去点
-        .onChange(of: session.isQRExpired, initial: true) { _, old in if old { session.showQR(refresh: true) } }
+        .change16(of: session.isQRExpired, initial: true) { _, old in if old { session.showQR(refresh: true) } }
     }
 
     private var isScanned: Bool { session.scan != .waiting || session.isSignedIn }
@@ -272,7 +276,7 @@ struct LoginScreen: View {
     }
 
     private func go(_ s: Step) {
-        withAnimation(.smooth(duration: 0.3)) { step = s }
+        withAnimation(.smooth16(duration: 0.3)) { step = s }
         if s == .qr { focused = nil }
         if s == .qr { session.showQR() } else { session.showPhone() }
     }
@@ -285,7 +289,8 @@ private struct AreaPicker: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let found = text.isEmpty ? Area.all : Area.all.filter { $0.name.localizedStandardContains(text) || $0.code.contains(text) }
         NavigationStack {
             List(found) { a in
@@ -296,13 +301,13 @@ private struct AreaPicker: View {
                         Spacer()
                         if a == area { Image(systemName: "checkmark").fontWeight(.semibold) }
                     }
-                    .contentShape(.rect)
+                    .contentShape(Rectangle())
                 }
                 .listRowBackground(Color.clear)
             }
             .buttonStyle(.plain)
             .listStyle(.plain)
-            .overlay { if found.isEmpty { ContentUnavailableView.search(text: text) } }
+            .overlay { if found.isEmpty { Empty16.search(text: text) } }
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "国家、地区或区号")
             .navigationTitle("选择区号")
             .navigationBarTitleDisplayMode(.inline)
@@ -315,7 +320,8 @@ private struct AreaPicker: View {
 /// 绕着头像转的一段弧
 private struct SpinRing: View {
     @State private var turns = false
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Circle().trim(from: 0, to: 0.28).stroke(.black, style: .init(lineWidth: 3, lineCap: .round))
             .rotationEffect(.degrees(turns ? 360 : 0))
             .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: turns)
@@ -331,12 +337,13 @@ private struct NextField<Content: View>: View {
     @ViewBuilder let content: Content
     private var ready: Bool { canContinue && !isBusy && !isDone }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(spacing: 10) {
             HStack(spacing: 10) { content }
             Button(action: next) {
                 ZStack {
-                    if isBusy { ProgressView().tint(.page) } else { Image(systemName: isDone ? "checkmark" : "arrow.right").font(.system(size: 17, weight: .semibold)).contentTransition(.symbolEffect(.replace)) }
+                    if isBusy { ProgressView().tint(.page) } else { Image(systemName: isDone ? "checkmark" : "arrow.right").font(.system(size: 17, weight: .semibold)) }
                 }
                 .foregroundStyle(ready ? AnyShapeStyle(.page) : AnyShapeStyle(.tertiary))
                 .frame(width: 40, height: 40)
@@ -350,7 +357,7 @@ private struct NextField<Content: View>: View {
         .padding(.leading, 20).padding(.trailing, 7)
         .frame(height: 54)
         .background(.primary.opacity(0.08), in: .capsule)
-        .animation(.smooth(duration: 0.2), value: ready)
+        .animation(.smooth16(duration: 0.2), value: ready)
     }
 }
 
@@ -371,7 +378,7 @@ extension View {
 
     /// 系统给半屏面板的玻璃会跟着手指发亮，换成不响应触摸的同一种玻璃
     /// dim：盖在画面上时压暗一点，浅色画面上小字也看得清
-    func quietSheet(dim: Double = 0) -> some View { presentationBackground { Color.clear.ignoresSafeArea().aweMaterial(dim > 0 ? .regular.tint(.black.opacity(dim)) : .regular, in: .rect).ignoresSafeArea() } }
+    func quietSheet(dim: Double = 0) -> some View { background(.regularMaterial) }
 }
 
 struct WebHost: UIViewRepresentable {

@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 // Modified for iOS 17, 2026-12-28
@@ -16,7 +17,8 @@ struct CardWall: View {
     @State private var step = 0
     private static let grid: CGFloat = 300
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let _ = shelf.arrange(posts, width: width)
         let top = CGFloat(step) * Self.grid
         Board(height: shelf.height) {
@@ -28,7 +30,8 @@ struct CardWall: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onGeometryChange(for: Int.self) { Int((max(-$0.frame(in: .scrollView(axis: .vertical)).minY, 0) / Self.grid).rounded(.down)) } action: { step = $0 }
+        // 作品墙也嵌在搜索等页面，按窗口顶沿计算可见区域，不依赖父视图命名。
+        .onGeometryChange(for: Int.self) { Int((max(-$0.frame(in: .global).minY, 0) / Self.grid).rounded(.down)) } action: { step = $0 }
         .padding(.horizontal, Shelf.gap)
     }
 }
@@ -104,7 +107,8 @@ private struct PostCard: View {
         return (width / aspect(p)).rounded() + CardFoot.height(lines: lines)
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         Button(action: open) {
             VStack(spacing: 0) {
                 RemoteImage(url: post.poster, pixels: 640)
@@ -138,7 +142,8 @@ struct CardFoot: View {
         inset * 2 + 2 + byline + (lines > 0 ? ceil(UIFont.preferredFont(forTextStyle: .subheadline).lineHeight) * CGFloat(lines) + spacing : 0)
     }
 
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         VStack(alignment: .leading, spacing: Self.spacing) {
             if !title.isEmpty {
                 RichText(title, size: 17).font(.subheadline.weight(.medium)).lineLimit(lines).multilineTextAlignment(.leading)
@@ -163,6 +168,6 @@ struct CardFoot: View {
 extension View {
     /// 墙上一张卡片的底
     func card() -> some View {
-        background(.primary.opacity(0.035)).clipShape(.rect(cornerRadius: CardFoot.radius)).contentShape(.rect(cornerRadius: CardFoot.radius))
+        background(.primary.opacity(0.035)).clipShape(RoundedRectangle(cornerRadius: CardFoot.radius)).contentShape(RoundedRectangle(cornerRadius: CardFoot.radius))
     }
 }

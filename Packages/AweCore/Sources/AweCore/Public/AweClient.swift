@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import AVFoundation
 import Foundation
-import Observation
+import Perception
 import WebKit
 
 /// 界面只跟这一层打交道：签名、原生请求、隐藏网页、登录票据都在里面。
 @MainActor
-@Observable
+@Perceptible
 public final class AweClient {
     public static let shared = AweClient()
 
@@ -17,8 +17,8 @@ public final class AweClient {
     /// 登录、退出或换号都会 +1，列表据此重新拉取
     public private(set) var generation = 0
 
-    @ObservationIgnored let bridge = DouyinBridge()
-    @ObservationIgnored private var lastReported: String?
+    @PerceptionIgnored let bridge = DouyinBridge()
+    @PerceptionIgnored private var lastReported: String?
 
     private init() {
         NotificationCenter.default.addObserver(forName: .aweSessionChanged, object: nil, queue: .main) { [weak self] _ in
@@ -71,7 +71,7 @@ public final class AweClient {
     }
 
     /// 原生接口报「未登录」时核对一次：资料还读得到就是登录还在，只是这一下被拦或会话刚转。20 秒内不重复问
-    @ObservationIgnored private var loginChecked = (at: Date.distantPast, ok: true)
+    @PerceptionIgnored private var loginChecked = (at: Date.distantPast, ok: true)
     public func stillSignedIn() async -> Bool {
         if Date.now.timeIntervalSince(loginChecked.at) < 20 { return loginChecked.ok }
         let ok = (try? await bridge.selfProfile()) != nil

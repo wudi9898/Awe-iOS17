@@ -1,3 +1,4 @@
+import Perception
 // SPDX-License-Identifier: GPL-3.0-only
 import AweCore
 import SwiftUI
@@ -5,7 +6,8 @@ import SwiftUI
 /// 图集的进度：几张图就分几段，现在这张边放边填。手动翻过以后只标到第几张
 struct PageBar: View {
     let clock: PlaybackClock
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         let count = clock.pageCount
         if count > 1 {
             // 张数多的时候段和缝都收窄
@@ -27,7 +29,8 @@ struct PageBar: View {
     private struct Fill: View {
         let clock: PlaybackClock
         let index: Int
-        var body: some View {
+        var body: some View { WithPerceptionTracking { trackedBody16 } }
+        @ViewBuilder private var trackedBody16: some View {
             let part = index < clock.page ? 1 : index > clock.page ? 0 : clock.isHeld ? 1 : min(clock.pageProgress, 1)
             Rectangle().fill(.white)
                 .scaleEffect(x: part, anchor: .leading)
@@ -40,14 +43,15 @@ struct PageBar: View {
 struct PageCount: View {
     let clock: PlaybackClock
     var isLarge = false
-    var body: some View {
+    var body: some View { WithPerceptionTracking { trackedBody16 } }
+    @ViewBuilder private var trackedBody16: some View {
         HStack(alignment: .firstTextBaseline, spacing: isLarge ? 6 : 0) {
             Text("\(clock.page + 1)").font(isLarge ? .title2.weight(.semibold) : .subheadline.weight(.semibold))
             Text(isLarge ? "/ \(clock.pageCount)" : "/\(clock.pageCount)").font(isLarge ? .subheadline : .footnote).foregroundStyle(.white.opacity(0.6))
         }
         .monospacedDigit()
-        .contentTransition(.numericText())
-        .animation(.smooth(duration: 0.2), value: clock.page)
+        .contentTransition(.identity)
+        .animation(.smooth16(duration: 0.2), value: clock.page)
         .accessibilityHidden(true)
     }
 }

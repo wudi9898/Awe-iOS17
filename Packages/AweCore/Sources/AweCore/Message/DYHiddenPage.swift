@@ -93,7 +93,7 @@ final class DYHiddenPage: NSObject, WKNavigationDelegate {
         w.customUserAgent = DouyinWeb.userAgent
         w.navigationDelegate = self
         #if DEBUG
-        w.isInspectable = true
+        if #available(iOS 16.4, *) { w.isInspectable = true }
         #endif
         return w
     }
