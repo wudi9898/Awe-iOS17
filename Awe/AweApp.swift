@@ -13,7 +13,7 @@ struct AweApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            FortuneLaunch { RootView() }
                 .environment(client)
                 .environment(router)
                 #if DEBUG
