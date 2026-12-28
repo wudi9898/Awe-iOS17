@@ -14,10 +14,15 @@ struct FortuneLaunch<Content: View>: View {
                     let scale = min(max(w / 1440, h / 2560), w / 1140, h / 1490)
                     ZStack {
                         Color(red: 0.49, green: 0.035, blue: 0.07)
-                        Image("Fortune2027.jpg").resizable().scaledToFill()
-                            .frame(width: w, height: h).clipped().blur(radius: 28)
-                        Image("Fortune2027.jpg").resizable()
-                            .frame(width: 1440 * scale, height: 2560 * scale)
+                        Text(verbatim: "2027\n发大财，\n奥利给")
+                            .font(.system(size: min(w * 0.18, h * 0.16), weight: .heavy))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(Color(red: 1, green: 0.85, blue: 0.45))
+                        if let path = Bundle.main.path(forResource: "Fortune2027", ofType: "jpg"),
+                           let poster = UIImage(contentsOfFile: path) {
+                            Image(uiImage: poster).resizable()
+                                .frame(width: 1440 * scale, height: 2560 * scale)
+                        }
                     }
                     .frame(width: w, height: h).clipped()
                     .contentShape(Rectangle()).onTapGesture { finish() }
