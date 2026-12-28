@@ -55,8 +55,13 @@ enum DYVideoQuality: String, CaseIterable, Identifiable {
         DYStreamPlan.pickResolution(gears.map(\.res), target: target).flatMap { r in gears.first { $0.res == r } }
     }
 
+    /// 自动时最高用到 2K：手机屏幕宽不到 1440，再高看不出来，1900P、4K 只会多费解码和流量。手动选的不管
+    private static let autoLimit = 1440
+
     static func choice(for item: DYAweme) -> (res: Int, url: URL)? {
-        guard let target = override(for: item.id) ?? current.target, let gears = item.gears, let g = pick(gears, target: target),
+        guard let gears = item.gears else { return nil }
+        let wanted = override(for: item.id) ?? current.target ?? ((gears.map(\.res).max() ?? 0) > autoLimit ? autoLimit : nil)
+        guard let target = wanted, let g = pick(gears, target: target),
               let url = URL(string: g.url), url.absoluteString != item.play else { return nil }
         return (g.res, url)
     }

@@ -64,12 +64,14 @@ struct StreamFlash: View {
     let stream: Stream
     /// 正在横着划
     let isSwiping: Bool
+    /// 常驻：一直显示当前频道的胶囊（视频页顶部用），不自动隐藏
+    var persistent = false
     @State private var isShown = false
     @State private var picksCity = false
 
     var body: some View {
         ZStack {
-            if isShown || isSwiping {
+            if isShown || isSwiping || persistent {
                 Button { if stream == .nearby { picksCity = true } } label: {
                     VStack(spacing: 5) {
                         HStack(spacing: 4) {
@@ -95,6 +97,7 @@ struct StreamFlash: View {
         .background(Color.clear.sheet(isPresented: $picksCity) { CityPicker().preferredColorScheme(.dark) })
         .sensoryFeedback(.selection, trigger: stream)
         .task(id: "\(stream)|\(isSwiping)|\(picksCity)|\(Locator.shared.city?.code ?? "")") {
+            if persistent { return }
             guard started, !isSwiping else { started = true; isShown = isSwiping; return }
             isShown = true
             try? await Task.sleep(for: .seconds(1))
@@ -104,4 +107,68 @@ struct StreamFlash: View {
 
     /// 刚打开不闪，换了才闪
     @State private var started = false
+}
+
+/// 视频页顶部的频道胶囊：平时只露当前一个；左右切换时展开成三个（当前居中）跟着转，停一秒收回。横划或点都能切
+struct ChannelBar: View {
+    @Environment(Router.self) private var router
+    /// 正在横着划
+    let isSwiping: Bool
+    @State private var expanded = false
+    @State private var collapse: Task<Void, Never>?
+    @State private var picksCity = false
+
+    /// 展开时露出来的三个：当前这个尽量居中，到头就贴边
+    private var window: [Stream] {
+        let all = StreamOrder.shared.shown
+        guard all.count > 3, let i = all.firstIndex(of: router.stream) else { return all }
+        let start = min(max(i - 1, 0), all.count - 3)
+        return Array(all[start ..< start + 3])
+    }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(expanded ? window : [router.stream], id: \.self) { s in
+                let on = router.stream == s
+                Button {
+                    if s == .nearby, on { picksCity = true } else { withAnimation(.smooth(duration: 0.3)) { router.stream = s } }
+                } label: {
+                    VStack(spacing: 3) {
+                        HStack(spacing: 3) {
+                            Text(s.title).font(.subheadline.weight(on ? .bold : .medium)).fixedSize()
+                            if s == .nearby, on, Locator.shared.city != nil { Image(systemName: "chevron.down").font(.system(size: 10, weight: .heavy)) }
+                        }
+                        .foregroundStyle(on ? .white : .white.opacity(0.55))
+                        Capsule().fill(.white).frame(width: 15, height: 2.5).opacity(on ? 1 : 0)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .background { if s == .nearby { Color.clear.sheet(isPresented: $picksCity) { CityPicker().preferredColorScheme(.dark) } } }
+                .transition(.scale(scale: 0.5).combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 16).frame(height: 40)
+        .aweMaterial(.regular.tint(.black.opacity(0.07)), in: .capsule)
+        .animation(.smooth(duration: 0.3), value: expanded)
+        .animation(.smooth(duration: 0.28), value: router.stream)
+        .sensoryFeedback(.selection, trigger: router.stream)
+        // 划动或切了频道就展开；停一秒收回一个
+        .onChange(of: isSwiping) { _, now in if now { show() } else { hideLater() } }
+        .onChange(of: router.stream) { show(); hideLater() }
+    }
+
+    private func show() {
+        collapse?.cancel()
+        if !expanded { withAnimation(.smooth(duration: 0.3)) { expanded = true } }
+    }
+
+    private func hideLater() {
+        collapse?.cancel()
+        collapse = Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, !isSwiping else { return }
+            withAnimation(.smooth(duration: 0.3)) { expanded = false }
+        }
+    }
 }

@@ -55,7 +55,8 @@ final class FeedModel: Hashable {
         #if DEBUG
         // 放一个本地测试视频：量声音用
         if let path = ProcessInfo.processInfo.environment["AWE_FILE"], !path.isEmpty {
-            return FeedModel(posts: [.file(URL(fileURLWithPath: path), duration: 60)], hasMore: false) { _ in ([], nil) }
+            let posts = path.split(separator: ",").map { Post.file(URL(fileURLWithPath: String($0)), duration: 60) }
+            return FeedModel(posts: posts, hasMore: false) { _ in ([], nil) }
         }
         // 调试图文用：多拉几批，只留图文
         if let kind = ProcessInfo.processInfo.environment["AWE_GALLERY"], !kind.isEmpty {
@@ -92,7 +93,7 @@ final class FeedModel: Hashable {
                 last = try await client.recommended()
                 let fresh = last.filter { !Seen.contains($0) }
                 #if DEBUG
-                print("DDREC \(last.count) 条，没看过 \(fresh.count)：" + last.map { String($0.id.suffix(6)) }.joined(separator: " "))
+                print("DDREC \(last.count) 条，没看过 \(fresh.count)：" + last.map { "\($0.id.suffix(6))/\(Int($0.duration))s" }.joined(separator: " "))
                 #endif
                 if !fresh.isEmpty { return (fresh, "more") }
             }
@@ -188,6 +189,20 @@ final class FeedModel: Hashable {
         pool.focus(posts[i])
         Seen.add(posts[i])
         AweClient.shared.reportWatching(posts[i], previousSeen: !forward)
+    }
+
+    /// 小窗里自动翻到第 i 条：换当前条、记看过、上报，但不滚动列表（列表在后台，回来时再对齐）
+    func advancePiP(to i: Int) {
+        guard posts.indices.contains(i) else { return }
+        index = i
+        pool.pipAdvance(to: posts[i])
+        Seen.add(posts[i])
+        AweClient.shared.reportWatching(posts[i], previousSeen: false)
+        // 再往后备一条能播的视频，下次翻就绪
+        var j = i + 1
+        while posts.indices.contains(j), posts[j].isGallery || posts[j].live != nil { j += 1 }
+        pool.prepare(near: posts.indices.contains(j) ? [posts[j]] : [])
+        if posts.count - i <= 5, hasMore { Task { await loadMore() } }
     }
 
     /// 停稳了：备好前后两条，快到底了就接着拉

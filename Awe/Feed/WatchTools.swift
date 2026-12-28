@@ -34,23 +34,8 @@ struct WatchTools: View {
                     ToolItem(title: "保存", symbol: "square.and.arrow.down", action: .run(tools.save)),
                     ToolItem(title: "不感兴趣", symbol: "hand.thumbsdown", action: .run(tools.dislike)), settings]
         }
-        let pool = model.pool, quality = pool.clock.pendingQuality ?? pool.clock.quality
-        var items = head
-        items.append(ToolItem(title: "听抖音", symbol: "headphones", action: .run { isMain ? router.listen(router.stream) : router.listen(model) }))
-        items.append(ToolItem(title: "倍速", symbol: "gauge.with.dots.needle.67percent", text: pool.rate == 1 ? nil : pool.rate.speed, action: .menu {
-            tools.rates.map { r in UIAction(title: r == 1 ? "正常" : r.speed, state: r == pool.rate ? .on : .off) { _ in pool.rate = r } }
-        }))
-        if !post.qualities.isEmpty {
-            items.append(ToolItem(title: "清晰度", symbol: "sparkles.tv", action: .menu {
-                ([.auto] + post.qualities).map { q in UIAction(title: q.title, state: q == quality ? .on : .off) { _ in pool.setQuality(q) } }
-            }))
-        }
-        items.append(ToolItem(title: "更多", symbol: "ellipsis", hasNews: Updater.shared.hasNews, action: .menu {
-            [UIAction(title: "保存到相册", image: UIImage(systemName: "square.and.arrow.down")) { _ in tools.save() },
-             UIAction(title: "不感兴趣", image: UIImage(systemName: "hand.thumbsdown")) { _ in tools.dislike() },
-             UIMenu(options: .displayInline, children: [UIAction(title: "设置", image: UIImage(systemName: "gearshape")) { _ in router.open(.settings) }])]
-        }))
-        return items
+        // 视频的那些（听抖音、倍速、清晰度、保存、不感兴趣）挪到长按画面的轮盘里了，工具只留导航
+        return head + [settings]
     }
 }
 

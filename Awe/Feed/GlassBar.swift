@@ -43,7 +43,7 @@ struct GlassBar: View {
         let r = Reactions.of(post)
         ZStack {
             if let boost = model.pool.boost {
-                SpeedLabel(speed: boost, locks: locksSpeed).frame(maxWidth: .infinity).transition(.blurReplace)
+                SpeedLabel(speed: boost, locks: locksSpeed).frame(maxWidth: .infinity).transition(.scale(scale: 0.5).combined(with: .opacity))
             } else if let scrub {
                 ScrubTime(clock: model.pool.clock, time: scrub).transition(.blurReplace)
             } else if let clean {
@@ -111,7 +111,7 @@ struct GlassBar: View {
         .animation(.smooth(duration: 0.28), value: post.id)
         .animation(.smooth(duration: 0.2), value: scrub == nil)
         .animation(.smooth(duration: 0.2), value: flips)
-        .animation(.smooth(duration: 0.2), value: model.pool.boost == nil)
+        .animation(.bouncy(duration: 0.34, extraBounce: 0.12), value: model.pool.boost == nil)
         .animation(.smooth(duration: 0.2), value: model.pool.rate)
         .sensoryFeedback(.selection, trigger: scrub == nil)
         .accessibilityElement(children: .contain)

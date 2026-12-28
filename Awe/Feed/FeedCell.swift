@@ -132,7 +132,7 @@ final class FeedCell: UICollectionViewCell {
         let clear = (spans ? r.minY - 100 : r.minY) > 320 ? r.width : min(r.width, bounds.width - systemRight - r.minX)
         danmaku.frame = CGRect(x: r.minX, y: spans ? 0 : r.minY, width: clear, height: spans ? r.maxY : r.height)
         danmaku.edge = spans ? r.minY : nil
-        danmaku.topInset = spans ? top : max(top - r.minY, 10)
+        danmaku.topInset = (spans ? top : max(top - r.minY, 10)) + topGap
         danmaku.fades = clear < r.width - 1
         // 面板打开后画面很窄，弹幕只会挡住它
         danmaku.alpha = r.width < 240 || isClean ? 0 : 1
@@ -155,6 +155,10 @@ final class FeedCell: UICollectionViewCell {
     var onSpread: (() -> Void)?
     /// 停在放大的样子了，或者回到原样了
     var onZoom: ((Bool) -> Void)?
+    /// 清屏里往里捏，退出清屏
+    var onExitClean: (() -> Void)?
+    /// 顶部频道栏占的高度，弹幕往下让开
+    var topGap: CGFloat = 0 { didSet { if topGap != oldValue { setNeedsLayout() } } }
     private let pinch = UIPinchGestureRecognizer(), drag = UIPanGestureRecognizer()
     private var scale: CGFloat = 1, shift = CGPoint.zero
     private var from: (scale: CGFloat, shift: CGPoint, at: CGPoint) = (1, .zero, .zero)
@@ -183,7 +187,18 @@ final class FeedCell: UICollectionViewCell {
             shift = CGPoint(x: now.x - mid.x - (from.at.x - mid.x - from.shift.x) * k, y: now.y - mid.y - (from.at.y - mid.y - from.shift.y) * k)
             zoomer.transform = CGAffineTransform(translationX: shift.x, y: shift.y).scaledBy(x: scale, y: scale)
         case .ended, .cancelled, .failed:
-            if stays, scale > 1.1 { rest(); drag.isEnabled = true; Self.land.impactOccurred(); onZoom?(true) } else { unzoom() }
+            // 清屏里、没放大时往里捏一下 → 退出清屏（和左下角 ✕ 一样）
+            if stays, from.scale <= 1.01, g.state == .ended, g.scale < 0.82 {
+                scale = 1; shift = .zero
+                UIView.animate(springDuration: 0.4, bounce: 0.1, options: [.allowUserInteraction, .beginFromCurrentState]) { self.zoomer.transform = .identity }
+                drag.isEnabled = false
+                Self.land.impactOccurred()
+                onExitClean?()
+            } else if stays, scale > 1.1 {
+                rest(); drag.isEnabled = true; Self.land.impactOccurred(); onZoom?(true)
+            } else {
+                unzoom()
+            }
         default: break
         }
     }
@@ -276,9 +291,9 @@ final class FeedCell: UICollectionViewCell {
 
     private func mediaRect(_ aspect: CGFloat, in stage: CGRect) -> CGRect {
         let size = Self.mediaSize(aspect: aspect, in: CGSize(width: stage.width + systemRight, height: stage.height), strip: systemRight, cropping: obstruction == 0)
-        // 上下有富余时放在玻璃条上方的那块里居中，玻璃条落在画面外面
-        let above = stage.height - (max(safe.bottom - 12, 12) + 54 + 12)
-        let mid = obstruction == 0 && size.height > stage.height * 0.7 && size.height <= above ? above / 2 : stage.midY
+        // 画面上下有留边时往上挪一点，不放正中间：上面留四成、下面留六成（给文案和玻璃条），和抖音一样
+        let roomy = stage.height - size.height
+        let mid = obstruction == 0 && roomy > 40 ? stage.minY + size.height / 2 + roomy * 0.4 : stage.midY
         // 比系统栏左边还宽的，按整块屏居中
         let midX = size.width > stage.width + 1 ? stage.midX + systemRight / 2 : stage.midX
         return CGRect(x: aside(midX - size.width / 2, size.width, in: stage), y: mid - size.height / 2, width: size.width, height: size.height)
@@ -287,7 +302,7 @@ final class FeedCell: UICollectionViewCell {
 
 extension FeedCell: UIGestureRecognizerDelegate {
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-        // 往里捏是系统的「缩回首页」，不抢
-        (g as? UIPinchGestureRecognizer).map { $0.scale > 1 || drag.isEnabled } ?? true
+        // 往外放大、已放大后继续调、或清屏里往里捏（退出清屏）才接；普通状态往里捏是系统的「缩回首页」，不抢
+        (g as? UIPinchGestureRecognizer).map { $0.scale > 1 || drag.isEnabled || (isClean && $0.scale < 1) } ?? true
     }
 }

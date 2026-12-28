@@ -49,10 +49,10 @@ struct UpdateScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
                 if let url = Updater.lcsign(release) {
-                    Button { openURL(url) } label: { label("用 LCSign 安装") }.buttonStyle(.borderedProminent)
+                    Button { openURL(url) } label: { label("用 LCSign 安装").foregroundStyle(.page) }.buttonStyle(.borderedProminent)
                     Button { openURL(release.page) } label: { label("去更新") }.buttonStyle(.bordered)
                 } else {
-                    Button { openURL(release.page) } label: { label("去更新") }.buttonStyle(.borderedProminent)
+                    Button { openURL(release.page) } label: { label("去更新").foregroundStyle(.page) }.buttonStyle(.borderedProminent)
                 }
             }
             .buttonBorderShape(.capsule).frame(maxWidth: 420).padding(.horizontal, 20).padding(.bottom, 8)
@@ -62,6 +62,7 @@ struct UpdateScreen: View {
         .onAppear { Updater.shared.markSeen() }
     }
 
+    /// 实心按钮的底色是前景色，深色模式下是白的，字要反过来
     private func label(_ t: String) -> some View { Text(t).fontWeight(.semibold).frame(maxWidth: .infinity).frame(height: 34) }
 
     private var lines: [String] { release.notes.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }

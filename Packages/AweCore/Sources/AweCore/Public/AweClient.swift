@@ -51,7 +51,11 @@ public final class AweClient {
         if DebugInbox.isOn { session = .signedIn; return }
         #endif
         session = await DYNativeCookies.loggedIn() ? .signedIn : .guest
-        if session == .signedIn { await loadMe() } else { me = nil }
+        if session == .signedIn {
+            // 上次的资料先顶上，打开自己的主页不用干等
+            if me == nil, let d = UserDefaults.standard.data(forKey: Self.meKey), let u = try? JSONDecoder().decode(DYUser.self, from: d) { show(u) }
+            await loadMe()
+        } else { me = nil }
     }
 
     private func sessionChanged() async {
@@ -60,6 +64,7 @@ public final class AweClient {
         Resume.clear()
         Inbox.shared.reset()
         me = nil
+        UserDefaults.standard.removeObject(forKey: Self.meKey)
         session = await DYNativeCookies.loggedIn() ? .signedIn : .guest
         generation += 1
         if session == .signedIn { await loadMe() }
@@ -74,9 +79,17 @@ public final class AweClient {
         return ok
     }
 
+    private static let meKey = "me.profile"
+    private func show(_ u: DYUser) {
+        me = Profile(u)
+        // 作品列表要用这个 ID，记住了就不用再问一次
+        bridge.selfSecCache = u.secUid
+    }
+
     public func loadMe() async {
         guard let u = try? await bridge.selfProfile() else { return }
-        me = Profile(u)
+        show(u)
+        UserDefaults.standard.set(try? JSONEncoder().encode(u), forKey: Self.meKey)
         // 把自己的 uid 交给私信，免得它还没从响应里学到时，自己发的消息被判成对方的
         if let uid = (me?.author.uid).flatMap({ UInt64($0) }) { DYNativeIM.shared.seedSelf(uid) }
         await SessionKeeper.shared.save()
@@ -136,9 +149,13 @@ public final class AweClient {
 
     // MARK: 信息流
 
-    /// 推荐。广告直接去掉；直播卡片保留
+    /// 推荐。默认用 App 的推荐流，拿不到才用网页的；设置里可以直接选网页。广告直接去掉
     public func recommended() async throws -> [Post] {
-        try await wrap {
+        for _ in 0..<(FeedSource.current == .app ? 2 : 0) {
+            if let items = try? await HomeFeed.posts(), !items.isEmpty { return items.map(Post.init) }
+            try Task.checkCancellation()
+        }
+        return try await wrap {
             for _ in 0..<3 {
                 let items = try await self.bridge.fetchFeed().items.filter { $0.isAd != true }
                 if !items.isEmpty { return items.map(Post.init) }
@@ -350,13 +367,15 @@ public final class AweClient {
     public func notices(_ group: Notice.Group, _ cursor: String?) async throws -> Page<Notice> {
         try requireLogin()
         return try await wrap {
-            let r = try await self.bridge.notices(group: group.number, maxTime: Int(cursor ?? "0") ?? 0)
+            let r = try await self.bridge.notices(group: group.number, maxTime: Int(cursor ?? "0") ?? 0, markRead: cursor == nil)
             return Page(r.items.map(Notice.init), String(r.maxTime), r.hasMore)
         }
     }
 
-    public func unreadNotices() async -> Int {
-        guard session == .signedIn, let counts = try? await bridge.noticeCounts() else { return 0 }
+    /// 抖音那边报多少就是多少。没拿到是 nil，别当成 0 把角标清了
+    public func unreadNotices() async -> Int? {
+        guard session == .signedIn else { return 0 }
+        guard let counts = try? await bridge.noticeCounts() else { return nil }
         return counts.first { $0.group == Notice.Group.all.number }?.count ?? 0
     }
 

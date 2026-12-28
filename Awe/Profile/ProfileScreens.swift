@@ -50,6 +50,8 @@ struct MeScreen: View {
             await list(kind).reload()
         }
         .task(id: kind) { if !list(kind).hasLoaded { await list(kind).loadMore() } }
+        // 启动时没拿到资料的话，进来再拿一次，不然一直转圈
+        .task { if client.me == nil { await client.loadMe() } }
     }
 
     /// 放在页面里：Duo 外屏右边那一栏放不下几个按钮
