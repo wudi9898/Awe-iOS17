@@ -62,7 +62,7 @@ struct LiveChatList: View {
             }
             // 谁来了、谁点了赞，只留最新一条
             if let p = chat.passing {
-                Text("\(Text(p.name).foregroundStyle(LiveLine.nameColor))  \(p.text)").font(.footnote).lineLimit(1)
+                Text("\(Text(p.name).foregroundColor(LiveLine.nameColor))  \(p.text)").font(.footnote).lineLimit(1)
                     .bubble().id(p.id).transition(.opacity)
             }
         }
@@ -80,7 +80,7 @@ private struct LiveLine: View {
 
     var body: some View { WithPerceptionTracking { trackedBody16 } }
     @ViewBuilder private var trackedBody16: some View {
-        let m = message, name = Text(m.name.isEmpty ? "" : "\(m.name)  ").foregroundStyle(Self.nameColor)
+        let m = message, name = Text(m.name.isEmpty ? "" : "\(m.name)  ").foregroundColor(Self.nameColor)
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             ForEach(m.badges, id: \.self) { b in
                 LiveImage(url: b.url).frame(width: 15 * min(b.aspect, 4), height: 15).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }

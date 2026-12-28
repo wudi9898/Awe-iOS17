@@ -72,7 +72,12 @@ final class SoundTrack: @unchecked Sendable {
 
     /// 读出这条的音轨，把从 start 秒起的声音先备好。读不了返回 nil，声音仍由播放器自己出
     static func load(_ source: Source, at start: Double) async -> SoundTrack? {
-        let asset = AVURLAsset(url: source.url, options: source.mime.map { [AVURLAssetOverrideMIMETypeKey: $0] })
+        let asset: AVURLAsset
+        if #available(iOS 17, *) {
+            asset = AVURLAsset(url: source.url, options: source.mime.map { [AVURLAssetOverrideMIMETypeKey: $0] })
+        } else {
+            asset = AVURLAsset(url: source.url)
+        }
         guard let track = try? await asset.loadTracks(withMediaType: .audio).first, let map = MP4AudioMap(source),
               let stretcher = Stretcher(), let own = try? CMTimebase(sourceClock: .hostTimeClock) else { return nil }
         let sound = SoundTrack(source, asset, track, map, stretcher, own)
