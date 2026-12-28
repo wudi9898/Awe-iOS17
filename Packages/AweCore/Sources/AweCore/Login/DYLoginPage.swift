@@ -36,6 +36,7 @@ final class DYLoginPage: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var savingTrust = false
     /// 网页弹了人机验证 / 二次验证：把网页那层露出来
     @Published var needsWeb = false
+    @Published var verificationError: String?
 
     private var loginClickedAt: Date?
     /// 打开登录页时已有的 sessionid。抖音那边过期的旧 cookie 不会自己消失——
@@ -89,11 +90,31 @@ final class DYLoginPage: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if needsWeb { verificationError = nil }
         ready = webView.url?.path.hasPrefix("/login_page") == true
         DYLiveModel.log("DDAPPLOGIN page \(webView.url?.path ?? "-") ready=\(ready)")
         if ready { let p = pending; pending = []; p.forEach { run($0) } }
         // 网页登录成功会跳回 service（/jingxuan 等）：以前这里 ready=false 后轮询就停了，成功没人发现
         else { Task { await confirmLogin() } }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        reportVerificationError(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        reportVerificationError(error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if needsWeb { verificationError = "验证网页已停止运行，请点右上角重新开始。" }
+    }
+
+    private func reportVerificationError(_ error: Error) {
+        let error = error as NSError
+        if needsWeb, !(error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled) {
+            verificationError = "验证网页加载失败，请检查网络后点右上角重新开始。"
+        }
     }
 
     func sendCode(phone: String) {
@@ -139,7 +160,7 @@ final class DYLoginPage: NSObject, ObservableObject, WKNavigationDelegate {
         loginClickedAt = nil
         qr = nil; lastQR = nil; qrStatus = nil; refreshingQR = false
         scan = .none; face = nil; declined = false
-        message = nil; busy = false; needsWeb = false
+        message = nil; busy = false; needsWeb = false; verificationError = nil
         web.load(URLRequest(url: Self.url))
     }
 

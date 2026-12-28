@@ -20,11 +20,12 @@ struct LoginScreen: View {
     private var phoneReady: Bool { phone.count == 11 }
 
     var body: some View {
-        Group {
-            if session.needsWeb { verification } else { card }
+        ZStack {
+            if !session.needsWeb { card }
+            verificationHost
+                .allowsHitTesting(session.needsWeb)
+                .accessibilityHidden(!session.needsWeb)
         }
-        // 登录页要在窗口里才会跑，放在最底下，不露出来
-        .background { if !session.needsWeb, !session.isSignedIn { WebHost(view: session.webView).frame(width: 420, height: 760).scaleEffect(0.01).opacity(0.01).allowsHitTesting(false).accessibilityHidden(true) } }
         .presentationDetents(session.needsWeb ? [.large] : [.height(content - base)])
         .presentationDragIndicator(.hidden)
         .quietSheet()
@@ -39,15 +40,44 @@ struct LoginScreen: View {
         .sensoryFeedback(.impact, trigger: session.scan) { _, now in now != .waiting }
     }
 
-    /// 抖音要求人机验证时，把它的网页露出来
-    private var verification: some View {
-        NavigationStack {
-            WebHost(view: session.webView).ignoresSafeArea(edges: .bottom)
-                .navigationTitle("安全验证").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { Button("关闭", systemImage: "xmark") { dismiss() } }
-                    ToolbarItem(placement: .topBarTrailing) { Button("重新开始", systemImage: "arrow.clockwise") { session.restart(); go(.phone) } }
+    @State private var verificationWaited = false
+
+    /// 始终挂载同一个 WebHost，验证弹出时只改变尺寸和可见性。
+    private var verificationHost: some View {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                if session.needsWeb {
+                    HStack {
+                        Button { dismiss() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                            .accessibilityLabel("关闭")
+                        Spacer()
+                        Text("安全验证").font(.headline)
+                        Spacer()
+                        Button { session.restart(); go(.phone) } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }
+                            .accessibilityLabel("重新开始")
+                    }
+                    .padding(.horizontal, 8)
                 }
+                WebHost(view: session.webView)
+                    .frame(width: session.needsWeb ? geo.size.width : 420,
+                           height: session.needsWeb ? nil : 760)
+                    .frame(maxHeight: session.needsWeb ? .infinity : nil)
+                    .scaleEffect(session.needsWeb ? 1 : 0.01)
+                    .opacity(session.needsWeb ? 1 : 0.01)
+                if session.needsWeb, let message = session.verificationError ?? (verificationWaited ? "如果验证区域仍是空白，请点右上角重新开始，或换 Wi-Fi 再试。" : nil) {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center).padding(12)
+                        .frame(maxWidth: .infinity)
+                        .background(.regularMaterial)
+                }
+            }
+        }
+        .task(id: session.needsWeb) {
+            verificationWaited = false
+            guard session.needsWeb else { return }
+            focused = nil
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled { verificationWaited = true }
         }
     }
 

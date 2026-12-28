@@ -44,6 +44,7 @@ public final class LoginSession: ObservableObject {
     /// 已经登录上，正在保存登录信息，几秒就好
     public var isSaving: Bool { page.savingTrust }
     /// 抖音要求人机验证，得把网页露出来让用户自己完成
+    public var verificationError: String? { page.verificationError }
     public var needsWeb: Bool { page.needsWeb }
     public var webView: UIView { page.web }
 
