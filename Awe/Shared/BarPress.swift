@@ -59,7 +59,11 @@ struct BarPress: UIViewControllerRepresentable {
             while let p = page.parent, !(p is UINavigationController) { page = p }
             return page
         }
-        private var toolsFrame: CGRect? { page.navigationItem.trailingItemGroups.last?.barButtonItems.last?.frame(in: view) }
+        private var toolsFrame: CGRect? {
+            if #available(iOS 17, *) { return page.navigationItem.trailingItemGroups.last?.barButtonItems.last?.frame(in: view) }
+            if let button = page.navigationItem.rightBarButtonItems?.last?.customView { return button.convert(button.bounds, to: view) }
+            return nil
+        }
 
         @objc private func pressed(_ g: UIGestureRecognizer) {
             let at = g.location(in: view)

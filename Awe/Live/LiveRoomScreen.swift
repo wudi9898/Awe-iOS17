@@ -328,7 +328,7 @@ private struct LivePage: View {
             }
             Group { if writes, isCurrent {
                 DanmakuBar(placeholder: "说点什么") { try await chat.send($0) } close: { withAnimation(.smooth16(duration: 0.3)) { writes = false } }
-                    .transition(.blurReplace)
+                    .transition(AnyTransition.opacity)
             } else {
                 HStack(spacing: 8) {
                     Button(action: write) {
@@ -345,7 +345,7 @@ private struct LivePage: View {
                     .aweMaterial(.regular, in: .capsule)
                     if !p.splitsActions { actions }
                 }
-                .transition(.blurReplace)
+                .transition(AnyTransition.opacity)
             } }
             .avoidsCamera()
             .holdsTaps()

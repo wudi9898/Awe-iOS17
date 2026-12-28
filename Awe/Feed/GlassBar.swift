@@ -47,14 +47,14 @@ struct GlassBar: View {
             if let boost = model.pool.boost {
                 SpeedLabel(speed: boost, locks: locksSpeed).frame(maxWidth: .infinity).transition(.scale(scale: 0.5).combined(with: .opacity))
             } else if let scrub {
-                ScrubTime(clock: model.pool.clock, time: scrub).transition(.blurReplace)
+                ScrubTime(clock: model.pool.clock, time: scrub).transition(AnyTransition.opacity)
             } else if let clean {
-                cleanKeys(clean).transition(.blurReplace)
+                cleanKeys(clean).transition(AnyTransition.opacity)
             } else if flips || (isCompact && canFlip) {
-                PageCount(clock: model.pool.clock, isLarge: true).frame(maxWidth: .infinity).transition(.blurReplace)
+                PageCount(clock: model.pool.clock, isLarge: true).frame(maxWidth: .infinity).transition(AnyTransition.opacity)
             } else if isCompact, !post.isGallery {
                 ScrubTime(clock: model.pool.clock, time: nil)
-                    .transition(.blurReplace)
+                    .transition(AnyTransition.opacity)
             } else {
                 HStack(spacing: 11) {
                     Button { router.open(.author(post.author)) } label: { Avatar(url: post.author.avatar, size: 36) }
@@ -97,7 +97,7 @@ struct GlassBar: View {
                     }
                 }
                 .id(post.id)
-                .transition(.blurReplace)
+                .transition(AnyTransition.opacity)
             }
         }
         .foregroundStyle(.white)

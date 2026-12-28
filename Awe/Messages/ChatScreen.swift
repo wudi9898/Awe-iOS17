@@ -20,6 +20,7 @@ struct ChatScreen: View {
     var body: some View { WithPerceptionTracking { trackedBody16 } }
     @ViewBuilder private var trackedBody16: some View {
         let list = chat.messages
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(spacing: 0) {
                 if chat.hasMore { ProgressView().padding(16).onAppear { Task { await chat.loadOlder() } } }
@@ -39,6 +40,10 @@ struct ChatScreen: View {
         }
 
 
+        .change16(of: list.last?.id, initial: true) {
+            if let id = list.last?.id { DispatchQueue.main.async { proxy.scrollTo(id, anchor: .bottom) } }
+        }
+        }
         .scrollDismissesKeyboard(.interactively)
 
         .overlay {

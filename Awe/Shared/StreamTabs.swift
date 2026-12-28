@@ -92,7 +92,7 @@ struct StreamFlash: View {
                 }
                 .buttonStyle(.plain)
                 .aweMaterial(.regular.tint(.black.opacity(0.15)), in: .capsule)
-                .transition(.blurReplace.combined(with: .offset(y: -8)))
+                .transition(AnyTransition.opacity.combined(with: .offset(y: -8)))
             }
         }
         .animation(.smooth16(duration: 0.28), value: isShown || isSwiping)

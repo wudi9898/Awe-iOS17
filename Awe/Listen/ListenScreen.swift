@@ -176,7 +176,7 @@ private struct ListenWords: View {
                     .accessibilityLabel("\(post.author.name)的主页")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .id(post.id).transition(.blurReplace)
+            .id(post.id).transition(AnyTransition.opacity)
             Button { _ = r.pokeLike(post, client: client, router: router) } label: {
                 Image(systemName: r.isLiked ? "heart.fill" : "heart").foregroundStyle(r.isLiked ? Color.brand : .white)
 

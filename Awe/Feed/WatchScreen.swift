@@ -104,53 +104,7 @@ struct WatchScreen: View {
                 }
                 if isMain, router.stream == .nearby, Locator.shared.city == nil { CityMissing() } else { FeedPlaceholder(model: model) }
                 if fold == nil, !theater, let post = model.current {
-                    let box = CGSize(width: width, height: full)
-                    let media = FeedCell.mediaSize(post, in: box, strip: rail).width
-                    // 画面铺到系统栏底下时，玻璃条也跟着放宽；那一栏只占上半截
-                    let strip = media > box.width - safe.trailing + 1 ? 0 : safe.trailing
-                    VStack(spacing: 12) {
-                        // 面板开着、正在拖进度时让画面干净
-                        let hidesText = isClean || docks || scrub != nil || writes || post.live != nil
-                        if !hidesText, !post.isGallery {
-                            DanmakuSwitch(write: write).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.bottom, -14).transition(.opacity)
-                        }
-                        if !hidesText, !post.words.isEmpty {
-                            CaptionText(post: post, isOpen: readsAll, hit: $captionHit).id(post.id).padding(.horizontal, 6)
-                                .padding(.trailing, !hasStrip && (width - 460) / 2 <= CornerButtons.size.width + 24 ? CornerButtons.size.width + 4 : 0).transition(.opacity)
-                        }
-                        if post.isGallery, !docks, !isClean { PageBar(clock: model.pool.clock).padding(.horizontal, 16).allowsHitTesting(false) }
-                        if writes {
-                            DanmakuBar { try await model.pool.sendDanmaku($0) } close: { withAnimation(.smooth16(duration: 0.3)) { writes = false } }
-                                .transition(.blurReplace)
-                        } else if isWide {
-                            dock(post, isOpen: docks, height: full - safe.top - 8 - Self.barBottom(safe))
-
-                                .transition(.blurReplace)
-                        } else {
-                            GlassBar(post: post, model: model, clean: clean, locksSpeed: locksSpeed, scrub: $scrub, burst: { hearts.pop(at: $0, size: 40) }) {
-                                opened(post)
-                                // 面板还没长出来，玻璃条就先淡掉
-                                if post.live == nil { sheetHeight = full * Self.panelFraction }
-                            }
-                            .frame(width: clean?.width(post)).frame(maxWidth: .infinity)
-
-                            .transition(.blurReplace)
-                        }
-                    }
-                    .animation(.smooth16(duration: 0.25), value: post.id)
-                    .animation(.smooth16(duration: 0.2), value: scrub == nil)
-                        // 竖屏视频两边空着的时候，玻璃条收在画面里面
-                        .frame(maxWidth: isWide ? docks ? Self.sideWidth : 340 : barWidth(media, in: box.width - strip), alignment: .leading)
-                        .padding(.horizontal, 12)
-                        // 系统栏在左边时，面板要让开它；胶囊矮，碰不到
-                        .padding(.leading, docks ? safe.leading : 0)
-                        .padding(.trailing, isWide ? 0 : strip)
-                        .padding(.bottom, Self.barBottom(safe))
-                        // 宽屏放左下角，中间留给视频自带的字幕
-                        // 下限写 0，尺寸就只跟屏幕走。不然展开的面板比安全区高，整层会被它撑住，画面铺不到屏幕底
-                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: isWide ? .bottomLeading : .bottom)
-                        .opacity(sheetHeight > 40 || isSwiping ? 0 : 1)
-                        .animation(.smooth16(duration: 0.2), value: sheetHeight > 40 || isSwiping)
+                    lowerBar16(post, width: width, full: full, safe: safe, rail: rail, docks: docks, isWide: isWide)
                 }
                 // 玻璃条被面板盖住，或者在半折的另一半时，图集的进度留在图下面
                 if fold != nil || below > 40 || docks, model.current?.isGallery == true {
@@ -379,6 +333,56 @@ struct WatchScreen: View {
         } else if !model.posts.isEmpty {
             page(model, true)
         }
+    }
+
+    @ViewBuilder private func lowerBar16(_ post: Post, width: CGFloat, full: CGFloat, safe: EdgeInsets, rail: CGFloat, docks: Bool, isWide: Bool) -> some View {
+        let box = CGSize(width: width, height: full)
+        let media = FeedCell.mediaSize(post, in: box, strip: rail).width
+        // 画面铺到系统栏底下时，玻璃条也跟着放宽；那一栏只占上半截
+        let strip = media > box.width - safe.trailing + 1 ? 0 : safe.trailing
+        VStack(spacing: 12) {
+            // 面板开着、正在拖进度时让画面干净
+            let hidesText = isClean || docks || scrub != nil || writes || post.live != nil
+            if !hidesText, !post.isGallery {
+                DanmakuSwitch(write: write).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6).padding(.bottom, -14).transition(.opacity)
+            }
+            if !hidesText, !post.words.isEmpty {
+                CaptionText(post: post, isOpen: readsAll, hit: $captionHit).id(post.id).padding(.horizontal, 6)
+                    .padding(.trailing, !hasStrip && (width - 460) / 2 <= CornerButtons.size.width + 24 ? CornerButtons.size.width + 4 : 0).transition(.opacity)
+            }
+            if post.isGallery, !docks, !isClean { PageBar(clock: model.pool.clock).padding(.horizontal, 16).allowsHitTesting(false) }
+            if writes {
+                DanmakuBar { try await model.pool.sendDanmaku($0) } close: { withAnimation(.smooth16(duration: 0.3)) { writes = false } }
+                    .transition(AnyTransition.opacity)
+            } else if isWide {
+                dock(post, isOpen: docks, height: full - safe.top - 8 - Self.barBottom(safe))
+
+                    .transition(AnyTransition.opacity)
+            } else {
+                GlassBar(post: post, model: model, clean: clean, locksSpeed: locksSpeed, scrub: $scrub, burst: { hearts.pop(at: $0, size: 40) }) {
+                    opened(post)
+                    // 面板还没长出来，玻璃条就先淡掉
+                    if post.live == nil { sheetHeight = full * Self.panelFraction }
+                }
+                .frame(width: clean?.width(post)).frame(maxWidth: .infinity)
+
+                .transition(AnyTransition.opacity)
+            }
+        }
+        .animation(.smooth16(duration: 0.25), value: post.id)
+        .animation(.smooth16(duration: 0.2), value: scrub == nil)
+            // 竖屏视频两边空着的时候，玻璃条收在画面里面
+            .frame(maxWidth: isWide ? docks ? Self.sideWidth : 340 : barWidth(media, in: box.width - strip), alignment: .leading)
+            .padding(.horizontal, 12)
+            // 系统栏在左边时，面板要让开它；胶囊矮，碰不到
+            .padding(.leading, docks ? safe.leading : 0)
+            .padding(.trailing, isWide ? 0 : strip)
+            .padding(.bottom, Self.barBottom(safe))
+            // 宽屏放左下角，中间留给视频自带的字幕
+            // 下限写 0，尺寸就只跟屏幕走。不然展开的面板比安全区高，整层会被它撑住，画面铺不到屏幕底
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: isWide ? .bottomLeading : .bottom)
+            .opacity(sheetHeight > 40 || isSwiping ? 0 : 1)
+            .animation(.smooth16(duration: 0.2), value: sheetHeight > 40 || isSwiping)
     }
 
     private static let shrink = Animation.spring16(duration: 0.36, bounce: 0.14)
