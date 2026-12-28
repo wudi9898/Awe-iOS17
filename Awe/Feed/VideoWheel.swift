@@ -83,7 +83,7 @@ struct QualityPicker: View {
     var body: some View {
         ZStack {
             Color.clear.contentShape(.rect).onTapGesture(perform: dismiss)
-            GlassEffectContainer(spacing: 8) {
+            Group {
                 HStack(spacing: 8) {
                     ForEach(levels, id: \.self) { q in
                         let on = q == current
